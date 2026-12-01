@@ -7,7 +7,7 @@
  *   - how many workpieces sit in each bin of each station
  *   - where a given workpiece is right now (most-advanced live bin)
  *
- * Mental model (see fde-handbook/patterns/structural/assembly-line-processing.md):
+ * Mental model (see https://assemblyline.sh/docs/method/bins):
  *   - Live bins (workpiece's current location): input | doing | output | failed
  *   - Archive bin (receipt of a successful forward move): done — NOT a position
  *   - Position rule: walk stations terminal → source; at each, check
