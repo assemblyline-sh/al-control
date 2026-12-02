@@ -15,6 +15,17 @@ describe('conveyorMoves', () => {
     expect(conveyorMoves(conveyor({ moves }))).toEqual(moves);
   });
 
+  it('reads conveyor.from: one bin or a list, into the station\'s input', () => {
+    expect(conveyorMoves({ short_code: 'B1', conveyor: { from: 'A1/output' } })).toEqual([
+      { source_bin: 'A1/output', target_bin: 'B1/input' },
+    ]);
+    expect(conveyorMoves({ short_code: 'JB1', conveyor: { from: ['JB0a/output', 'JB0b/output/late'] } })).toEqual([
+      { source_bin: 'JB0a/output', target_bin: 'JB1/input' },
+      { source_bin: 'JB0b/output/late', target_bin: 'JB1/input' },
+    ]);
+    expect(conveyorMoves({ short_code: 'B1', conveyor: null, steps: [] })).toEqual([]);
+  });
+
   it('ignores other steps and the old lib-worker slug', () => {
     const station = {
       steps: [
@@ -27,6 +38,18 @@ describe('conveyorMoves', () => {
 });
 
 describe('drainedBins', () => {
+  it('counts a bin drained by conveyor.from, so clear skips it', () => {
+    const drained = drainedBins([
+      { short_code: 'EM2', conveyor: { from: 'EM1/output/transaction' } },
+      { short_code: 'JB1', conveyor: { from: ['JB0a/output', 'JB0b/output'] } },
+    ]);
+    expect([...drained]).toEqual([
+      ['EM1/output', 'EM2/input'],
+      ['JB0a/output', 'JB1/input'],
+      ['JB0b/output', 'JB1/input'],
+    ]);
+  });
+
   it('maps every drained STATION/BIN, sub-bins counting as their bin', () => {
     const drained = drainedBins([
       conveyor({ source_bin: 'A1/output', target_bin: 'B1/input' }),
