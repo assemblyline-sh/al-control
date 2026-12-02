@@ -12,10 +12,8 @@ describe('conveyorMoves', () => {
     ]);
   });
 
-  it('is empty for a station without a conveyor, whatever its steps', () => {
+  it('is empty for a station without a conveyor', () => {
     expect(conveyorMoves({ short_code: 'B1', conveyor: null })).toEqual([]);
-    const stale = { short_code: 'B1', steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'A1/output' } }] };
-    expect(conveyorMoves(stale)).toEqual([]);
   });
 });
 

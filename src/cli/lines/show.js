@@ -52,12 +52,11 @@ export async function showLineHandler(argv, factory) {
     return [
       codeOf(m),
       m.data.name || '—',
-      String(Array.isArray(m.data.steps) ? m.data.steps.length : 0),
       deps,
       m.data.is_enabled === false ? 'no' : 'yes',
     ];
   });
-  console.log(formatTable(['STATION', 'NAME', 'STEPS', 'DEPENDS ON', 'ENABLED'], rows));
+  console.log(formatTable(['STATION', 'NAME', 'DEPENDS ON', 'ENABLED'], rows));
 
   // Each station's conveyor.from: the bins it takes work from.
   const conveyors = [];

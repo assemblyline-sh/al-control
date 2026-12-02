@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-03
+
+### Changed
+- `lines show` drops its STEPS column: a station has one config, no steps (lib-factory 0.42).
+
 ## [0.6.0] - 2026-12-02
 
 ### Removed (breaking)
