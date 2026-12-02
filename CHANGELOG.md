@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
+### Removed (breaking)
+- `lines show` and `workpieces clear` read a station's conveyor from `conveyor.from` only, no
+  longer from a `lib-factory:move_files` step (removed in lib-factory 0.40.0). `lines show`
+  drops its MODE column.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
