@@ -59,16 +59,16 @@ export async function showLineHandler(argv, factory) {
   });
   console.log(formatTable(['STATION', 'NAME', 'STEPS', 'DEPENDS ON', 'ENABLED'], rows));
 
-  // move_files steps describe the source → target bin flow.
+  // Each station's conveyor.from: the bins it takes work from.
   const conveyors = [];
   for (const m of ordered) {
     for (const move of conveyorMoves(m.data)) {
-      conveyors.push([codeOf(m), move.source_bin, move.target_bin || '—', move.mode || '—']);
+      conveyors.push([codeOf(m), move.source_bin, move.target_bin]);
     }
   }
   if (conveyors.length > 0) {
     console.log(formatSection('Conveyors'));
-    console.log(formatTable(['AT STATION', 'FROM BIN', 'TO BIN', 'MODE'], conveyors));
+    console.log(formatTable(['AT STATION', 'FROM BIN', 'TO BIN'], conveyors));
   }
 
   console.log('');

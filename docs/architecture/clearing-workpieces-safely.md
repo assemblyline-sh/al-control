@@ -8,7 +8,7 @@
 - **One workpiece:** `clear <id>` (exact or unique substring) instead of `--bin` takes every `done` and terminal-`output` copy of that id. The match runs only over clearable bins, so an id that's still in flight is "no match", never a delete.
 - **Age:** `--older-than <days>` drops anything active within that many days. Activity is the probe's `ages` query: the later of the folder's and its `log.jsonl`'s mtime — a move into `done` is a rename, which doesn't touch the folder's own mtime, but the station appends to the log. A folder that's gone by then is kept, not guessed at.
 - **Kept bins:** `STATION/BIN` entries in the factory's config `keep` list are listed as `kept` and skipped.
-- **Conveyor-drained bins:** any `STATION/BIN` that a `lib-factory:move_files` step names as `source_bin` (sub-bin included, matched on its first two segments) is skipped. Terminal is computed per line, but conveyors cross lines — factory-hooli moves `HI4/output` into line CI.
+- **Conveyor-drained bins:** any `STATION/BIN` that a station's `conveyor.from` names (sub-bin included, matched on its first two segments) is skipped. Terminal is computed per line, but conveyors cross lines — factory-hooli moves `HI4/output` into line CI.
 - **Dry run by default.** The table printed with and without `--yes` is the same; `--yes` only adds the delete.
 
 ## Probe (`remove` query) refuses

@@ -13,7 +13,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * workpiece. `--older-than` keeps anything active (folder or log.jsonl
  * modified) within that many days. Prints what it would delete and stops
  * unless `--yes`. Skipped: bins in the factory's config `keep` list, and bins
- * a conveyor (`move_files`) still drains — a terminal output can feed another
+ * a conveyor (`conveyor.from`) still drains — a terminal output can feed another
  * line. The probe re-checks every folder before deleting (see
  * docs/decisions/0005).
  *
@@ -32,7 +32,7 @@ export async function clearHandler(argv, factory) {
     }
   }
 
-  // STATION/BIN → where a conveyor moves it; source_bin may name a sub-bin.
+  // STATION/BIN → where a conveyor moves it; a `from` bin may name a sub-bin.
   const drained_by = drainedBins(stations.map((s) => s.data));
 
   // Every clearable bin in scope: done anywhere, output of a terminal station.
