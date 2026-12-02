@@ -24,7 +24,7 @@ find node and pm2.
 But a login shell is what gives a factory the PATH of a normal ssh session. `.profile`
 adds `~/.local/bin` (where claude's installer, `pip install --user`, pipx and uv put their
 binaries) and `~/bin`. A factory inherits the PATH of the `pm2 start` that launched it, so
-without this, a step that runs `claude` fails with ENOENT on the host while working in your
+without this, a station that runs `claude` fails with ENOENT on the host while working in your
 own ssh session there. So pm2 commands run as:
 
 ```sh

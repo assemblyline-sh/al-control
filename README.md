@@ -86,12 +86,13 @@ Factory paths are paths on that host. Remote hosts need key-based SSH (no passwo
 ## al-control, al-orc and the `factory` command
 
 - **al-control** watches and operates the floor: bins, workpieces, failures and factory
-  sessions, wherever they run. No `steps run`; the only delete is the guarded
+  sessions, wherever they run. It doesn't run stations; the only delete is the guarded
   `workpieces clear`.
 - **[al-orc](https://github.com/assemblyline-sh/al-orc)** talks to the Orchestrator: line and
   station definitions, runs, work records.
 - **`npx factory`** ships with [lib-factory](https://github.com/assemblyline-sh/lib-factory) in
-  every factory repo and runs one step locally while you build it.
+  every factory repo and runs one station locally while you build it
+  (`npx factory stations run <CODE>`).
 
 ## Docs
 
