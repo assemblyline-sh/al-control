@@ -1,9 +1,6 @@
 import {
   topoSortStations,
   codeOf,
-  dependencyRef,
-  resolveStationRef,
-  indexStationsByRef,
 } from '../../utils/line-state.js';
 import { loadDefs } from '../../utils/factory-data.js';
 import { formatHeader, formatField, formatTable, formatSection } from '../../utils/format.js';
@@ -37,26 +34,18 @@ export async function showLineHandler(argv, factory) {
 
   console.log(formatHeader('Line', line_arg));
   if (line_def?.name && line_def.name !== line_arg) console.log(formatField('Name', line_def.name, 12));
-  console.log(formatField('Location', line_def?.location ?? '(no line file — run "al-orc lines pull --all")', 12));
+  console.log(formatField('Location', line_def?.location ?? '—', 12));
   if (line_def?.description) console.log(formatField('Description', line_def.description, 12));
   console.log(formatField('Stations', String(members.length), 12));
   console.log('');
 
-  // Resolve dependency refs against every station, not just this line's — a
-  // cross-line edge should still render as a short_code.
-  const by_ref = indexStationsByRef(stations);
-  const rows = ordered.map((m) => {
-    const deps = (m.data.dependencies || [])
-      .map((d) => resolveStationRef(dependencyRef(d), by_ref))
-      .join(', ') || '—';
-    return [
-      codeOf(m),
-      m.data.name || '—',
-      deps,
-      m.data.is_enabled === false ? 'no' : 'yes',
-    ];
-  });
-  console.log(formatTable(['STATION', 'NAME', 'DEPENDS ON', 'ENABLED'], rows));
+  const rows = ordered.map((m) => [
+    codeOf(m),
+    m.data.name || '—',
+    m.data.is_enabled === false ? 'no' : 'yes',
+    (m.data.auto_drain_enabled ?? m.data.watch_enabled) ? 'on' : 'off',
+  ]);
+  console.log(formatTable(['STATION', 'NAME', 'ENABLED', 'AUTO-DRAIN'], rows));
 
   // Each station's conveyor.from: the bins it takes work from.
   const conveyors = [];

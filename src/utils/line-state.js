@@ -22,7 +22,7 @@ import {
   LIVE_BINS,
   codeOf,
   indexStationsByRef,
-  dependencyRef,
+  upstreamCodes,
   resolveStationRef,
   topoSortStations,
   computeTerminal,
@@ -30,7 +30,7 @@ import {
   summarizeCounts,
 } from '../probe.js';
 
-export { ALL_BINS, LIVE_BINS, codeOf, indexStationsByRef, dependencyRef, resolveStationRef, topoSortStations, computeTerminal };
+export { ALL_BINS, LIVE_BINS, codeOf, indexStationsByRef, upstreamCodes, resolveStationRef, topoSortStations, computeTerminal };
 
 const LIVE_PRIORITY = ['output', 'doing', 'input', 'failed']; // most-advanced first
 

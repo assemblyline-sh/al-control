@@ -29,7 +29,7 @@ export async function listWorkpiecesHandler(argv, factory) {
       console.log(JSON.stringify({ header: 'Workpieces', workpieces: [] }, null, 2));
       return;
     }
-    console.log(`No lines in ${factory.name}/.orchestrator/stations/. Run "al-orc stations pull --all" in the factory repo.`);
+    console.log(`No lines for ${factory.name}: .orchestrator/factory.json is written when the factory session starts.`);
     return;
   }
 

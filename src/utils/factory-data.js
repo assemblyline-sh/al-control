@@ -9,7 +9,8 @@ import { probe } from '../transport.js';
 import { buildLineState } from './line-state.js';
 
 /**
- * Station + line definitions from the factory's `.orchestrator/`.
+ * Station + line definitions: what the factory session read from the orchestrator at its last
+ * start (`.orchestrator/factory.json`).
  * @param {import('../config.js').FactoryContext} factory
  * @returns {{root: string, stations: import('./line-state.js').StationDef[], lines: Object<string, object>}}
  */

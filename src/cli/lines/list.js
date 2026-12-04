@@ -3,9 +3,9 @@ import { loadDefs } from '../../utils/factory-data.js';
 import { formatTable } from '../../utils/format.js';
 
 /**
- * `al-control lines list -f <factory>` — lines derived from the factory's
- * station JSON files: name, location (from `.orchestrator/lines/<CODE>.json`),
- * station count and members. Definitional; `lines status` has live counts.
+ * `al-control lines list -f <factory>` — the lines the factory session read from the
+ * orchestrator at its last start: name, location, station count and members in conveyor order.
+ * Definitional; `lines status` has live counts.
  *
  * @param {{json?: boolean}} argv
  * @param {import('../../config.js').FactoryContext} factory
@@ -19,8 +19,8 @@ export async function listLinesHandler(argv, factory) {
       console.log(JSON.stringify({}, null, 2));
       return;
     }
-    console.log(`No station files in ${factory.name}/.orchestrator/stations/.`);
-    console.log('Run "al-orc stations pull --all" in the factory repo to fetch them.');
+    console.log(`No stations for ${factory.name}: .orchestrator/factory.json is written when the factory session starts.`);
+    console.log('Start the factory session, or see the definitions with "al-orc lines list".');
     return;
   }
 
@@ -56,7 +56,7 @@ export async function listLinesHandler(argv, factory) {
     return [
       line,
       def?.name && def.name !== line ? def.name : '—',
-      def?.location ?? '(no line file)',
+      def?.location ?? '—',
       String(members.length),
       topoSortStations(members).map(codeOf).join(', ') || '—',
     ];
@@ -65,8 +65,5 @@ export async function listLinesHandler(argv, factory) {
   console.log(formatTable(['LINE', 'NAME', 'LOCATION', 'STATIONS', 'MEMBERS'], rows));
   console.log('');
   console.log(`Total: ${groups.size} lines, ${stations.length} stations`);
-  if (Object.keys(line_defs).length === 0) {
-    console.log('No line files in .orchestrator/lines/ — run "al-orc lines pull --all" in the factory repo.');
-  }
   console.log(`Run \`al-control lines status ${factory.flags}\` for live bin counts.`);
 }

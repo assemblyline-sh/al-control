@@ -16,8 +16,8 @@ function makeFactory() {
   const root = mkdtempSync(path.join(tmpdir(), 'al-control-factory-'));
   const stations_dir = path.join(root, '.orchestrator', 'stations');
   mkdirSync(stations_dir, { recursive: true });
-  writeFileSync(path.join(stations_dir, 'VM1__a.json'), JSON.stringify({ id: 'id1', short_code: 'VM1', line: 'VM', dependencies: [] }));
-  writeFileSync(path.join(stations_dir, 'VM2__b.json'), JSON.stringify({ id: 'id2', short_code: 'VM2', line: 'VM', dependencies: ['id1'] }));
+  writeFileSync(path.join(stations_dir, 'VM1__a.json'), JSON.stringify({ id: 'id1', short_code: 'VM1', line: 'VM' }));
+  writeFileSync(path.join(stations_dir, 'VM2__b.json'), JSON.stringify({ id: 'id2', short_code: 'VM2', line: 'VM', conveyor: { from: 'VM1/output' } }));
   writeFileSync(path.join(stations_dir, 'broken.json'), '{not json');
   mkdirSync(path.join(root, '.orchestrator', 'lines'), { recursive: true });
   writeFileSync(path.join(root, '.orchestrator', 'lines', 'VM.json'), JSON.stringify({ code: 'VM', name: 'Vendor', location: 'w' }));
@@ -42,6 +42,37 @@ describe('runQuery', () => {
     expect(out.stations.map((s) => s.data.short_code)).toEqual(['VM1', 'VM2']);
     expect(out.lines.VM.name).toBe('Vendor');
     expect(out.factory).toBeNull();
+  });
+
+  test('defs: the generated factory.json, written by the session, wins over the old files', () => {
+    const root = makeFactory();
+    writeFileSync(path.join(root, '.orchestrator', 'factory.json'), JSON.stringify({
+      location: 'w',
+      fetched_at: '2026-12-04T10:00:00Z',
+      orchestrator_url: 'https://o.example',
+      org: { id: 'org1', name: 'acme' },
+      lines: [{ id: 'l1', code: 'EM', name: 'Email', location: 'w' }],
+      stations: [
+        { id: 's2', short_code: 'EM2', line: 'EM', conveyor: { from: 'EM10/output' } },
+        { id: 's10', short_code: 'EM10', line: 'EM', conveyor: null },
+      ],
+    }));
+    const defs = runQuery({ type: 'defs', path: root });
+    expect(defs.source).toBe('session');
+    expect(defs.stations.map((s) => s.data.short_code)).toEqual(['EM2', 'EM10']);
+    expect(defs.lines.EM.name).toBe('Email');
+    expect(defs.factory).toEqual({ orchestrator_url: 'https://o.example', org: 'org1', location: 'w', fetched_at: '2026-12-04T10:00:00Z' });
+
+    const { lines } = runQuery({ type: 'lines', path: root });
+    expect(lines.EM.stations).toEqual(['EM10', 'EM2']);
+    expect(lines.EM.terminal).toBe('EM2');
+  });
+
+  test('defs: source is none when there is no definition at all', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'al-control-empty-'));
+    mkdirSync(path.join(root, 'src'), { recursive: true });
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({ main: 'src/index.js', dependencies: { '@assemblyline/lib-factory': '1' } }));
+    expect(runQuery({ type: 'defs', path: root }).source).toBe('none');
   });
 
   test('defs and state: .orchestrator/factory.json when present', () => {

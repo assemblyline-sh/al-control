@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+### Changed
+- The probe reads a factory's lines and stations from `.orchestrator/factory.json`, which the
+  factory session writes from the orchestrator when it starts (lib-factory 0.50). A factory not
+  yet on 0.50 is still read from its `.orchestrator/stations/` and `lines/` files. The `defs`
+  and `lines` queries add `source`: `session`, `files` or `none`.
+- A line's stations are ordered by `conveyor.from`, not `dependencies`.
+- `lines show` shows ENABLED and AUTO-DRAIN instead of DEPENDS ON.
+
 ## [0.6.1] - 2026-12-03
 
 ### Changed
