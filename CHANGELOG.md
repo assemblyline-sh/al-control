@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+Simplify stage 7, contract: needs lib-factory 0.50 or later in the factory.
+
+### Removed (breaking)
+- The probe no longer reads `.orchestrator/stations/` and `.orchestrator/lines/`: lines and
+  stations come only from `.orchestrator/factory.json`, which the factory session writes when
+  it starts. `lines show` reads only `auto_drain_enabled`.
+
 ## [0.7.0] - 2026-12-04
 
 ### Changed

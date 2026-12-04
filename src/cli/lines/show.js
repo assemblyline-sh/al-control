@@ -43,7 +43,7 @@ export async function showLineHandler(argv, factory) {
     codeOf(m),
     m.data.name || '—',
     m.data.is_enabled === false ? 'no' : 'yes',
-    (m.data.auto_drain_enabled ?? m.data.watch_enabled) ? 'on' : 'off',
+    m.data.auto_drain_enabled ? 'on' : 'off',
   ]);
   console.log(formatTable(['STATION', 'NAME', 'ENABLED', 'AUTO-DRAIN'], rows));
 
