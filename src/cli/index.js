@@ -136,7 +136,7 @@ export function run(args) {
       .command('list', 'Lines and their stations (definitional)', (y) => factoryOption(y).option('json', json_option), withFactory(listLinesHandler))
       .command(
         'show <line>',
-        'Stations in dependency order + conveyor topology (definitional)',
+        'Stations in conveyor order + conveyor topology (definitional)',
         (y) => factoryOption(y.positional('line', { describe: 'Line code (e.g. VM)', type: 'string' })).option('json', json_option),
         withFactory(showLineHandler),
       )

@@ -61,7 +61,7 @@ export async function showWorkpieceHandler(argv, factory) {
 
 /**
  * Message (first lines, capped — some carry a whole HTML page), any extra
- * fields the step attached, then the top of the stack.
+ * fields the station attached, then the top of the stack.
  */
 function renderError(error, full_cmd) {
   const heading = `Error${error.failed_at ? ` — failed ${formatDate(error.failed_at)}` : ''}`;
