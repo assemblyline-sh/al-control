@@ -16,7 +16,7 @@ import { loadLines } from '../../utils/factory-data.js';
  * @typedef {object} RequeueEntry
  * @property {string} id
  * @property {string} from - `STATION/BIN`
- * @property {string} rel - folder relative to temp/stations/
+ * @property {string} rel - folder relative to the station folders
  */
 
 /**

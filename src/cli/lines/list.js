@@ -19,7 +19,7 @@ export async function listLinesHandler(argv, factory) {
       console.log(JSON.stringify({}, null, 2));
       return;
     }
-    console.log(`No stations for ${factory.name}: .orchestrator/factory.json is written when the factory session starts.`);
+    console.log(`No stations for ${factory.name}: .factory/factory.json is written when the factory session starts.`);
     console.log('Start the factory session, or see the definitions with "al-orc lines list".');
     return;
   }

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, utimesSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, utimesSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -8,7 +8,7 @@ import { buildLineState, resolvePosition, summarizeLine, workpieceRelDir } from 
 
 /**
  * A factory repo with line VM: VM1 → VM2 (terminal), as its session's generated
- * `.orchestrator/factory.json` defines it.
+ * `.factory/factory.json` defines it.
  *   VM1/output/wp-1         flat workpiece
  *   VM2/output/inv/wp-2     workpiece under a sub-bin
  *   VM2/failed/             exists but empty
@@ -27,18 +27,18 @@ const GENERATED = {
 
 function makeFactory() {
   const root = mkdtempSync(path.join(tmpdir(), 'al-control-factory-'));
-  mkdirSync(path.join(root, '.orchestrator'), { recursive: true });
-  writeFileSync(path.join(root, '.orchestrator', 'factory.json'), JSON.stringify(GENERATED));
+  mkdirSync(path.join(root, '.factory'), { recursive: true });
+  writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify(GENERATED));
 
   const wp = (rel, log) => {
-    const dir = path.join(root, 'temp', 'stations', rel);
+    const dir = path.join(root, '.factory', 'stations', rel);
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, 'pointer.json'), '{}');
     if (log) writeFileSync(path.join(dir, 'log.jsonl'), log);
   };
   wp('VM1/output/wp-1', '{"ts":"2026-01-01T00:00:00Z","station":"VM1","event":"station_complete"}\n\nnot json\n');
   wp('VM2/output/inv/wp-2');
-  mkdirSync(path.join(root, 'temp', 'stations', 'VM2', 'failed'), { recursive: true });
+  mkdirSync(path.join(root, '.factory', 'stations', 'VM2', 'failed'), { recursive: true });
   return root;
 }
 
@@ -55,7 +55,7 @@ describe('runQuery', () => {
 
   test('lines: stations in conveyor order, the last one terminal', () => {
     const root = makeFactory();
-    writeFileSync(path.join(root, '.orchestrator', 'factory.json'), JSON.stringify({
+    writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify({
       ...GENERATED,
       lines: [{ id: 'l1', code: 'EM', name: 'Email', location: 'w' }],
       stations: [
@@ -77,7 +77,7 @@ describe('runQuery', () => {
 
   test('defs: an old factory.json, without stations, is no definition', () => {
     const root = makeFactory();
-    writeFileSync(path.join(root, '.orchestrator', 'factory.json'), JSON.stringify({ orchestrator_url: 'https://o.example', org: 'acme' }));
+    writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify({ orchestrator_url: 'https://o.example', org: 'acme' }));
     const defs = runQuery({ type: 'defs', path: root });
     expect(defs.source).toBe('none');
     expect(defs.stations).toEqual([]);
@@ -96,6 +96,22 @@ describe('runQuery', () => {
     expect(out.bins.VM1.input).toBeNull();
   });
 
+  test('state: a factory not yet restarted on .factory/ is read from temp/ and .orchestrator/', () => {
+    const root = makeFactory();
+    mkdirSync(path.join(root, 'temp'));
+    renameSync(path.join(root, '.factory', 'stations'), path.join(root, 'temp', 'stations'));
+    renameSync(path.join(root, '.factory'), path.join(root, '.orchestrator'));
+    const out = runQuery({ type: 'state', path: root });
+    expect(out.source).toBe('session');
+    expect(out.stations_root).toBe(path.join(root, 'temp', 'stations'));
+    expect(out.bins.VM1.output).toEqual({ 'wp-1': 'wp-1' });
+  });
+
+  test('state: stations_root is .factory/stations', () => {
+    const root = makeFactory();
+    expect(runQuery({ type: 'state', path: root }).stations_root).toBe(path.join(root, '.factory', 'stations'));
+  });
+
   test('state result is plain JSON', () => {
     const out = runQuery({ type: 'state', path: makeFactory() });
     expect(JSON.parse(JSON.stringify(out))).toEqual(out);
@@ -108,7 +124,7 @@ describe('runQuery', () => {
     expect(logs['VM2/output/inv/wp-2']).toEqual([]);
   });
 
-  test('logs: refuses paths outside temp/stations/', () => {
+  test('logs: refuses paths outside the station folders', () => {
     expect(() => runQuery({ type: 'logs', path: makeFactory(), dirs: ['../../.orchestrator'] })).toThrow(/Refusing to touch outside/);
   });
 
@@ -142,7 +158,7 @@ describe('triage queries', () => {
   /** VM2/failed/wp-3 with an error and a binary file; VM1/done/wp-1 and a stray non-workpiece dir. */
   function makeTriageFactory() {
     const root = makeFactory();
-    const st = path.join(root, 'temp', 'stations');
+    const st = path.join(root, '.factory', 'stations');
     mkdirSync(path.join(st, 'VM2', 'failed', 'wp-3', 'sub'), { recursive: true });
     writeFileSync(path.join(st, 'VM2', 'failed', 'wp-3', 'pointer.json'), '{}');
     writeFileSync(path.join(st, 'VM2', 'failed', 'wp-3', 'error.json'), JSON.stringify({ failed_at: 't', name: 'Error', message: 'x'.repeat(5000), stack: 's', code: 'E1' }));
@@ -155,7 +171,7 @@ describe('triage queries', () => {
 
   test('state: failed folders without pointer.json are orphans; sub-bins and other bins are not', () => {
     const root = makeTriageFactory();
-    const st = path.join(root, 'temp', 'stations');
+    const st = path.join(root, '.factory', 'stations');
     mkdirSync(path.join(st, 'VM2', 'failed', 'orphan-1'), { recursive: true });
     writeFileSync(path.join(st, 'VM2', 'failed', 'orphan-1', 'error.json'), JSON.stringify({ message: 'ENOENT' }));
     mkdirSync(path.join(st, 'VM2', 'failed', 'inv', 'wp-4'), { recursive: true });
@@ -169,7 +185,7 @@ describe('triage queries', () => {
 
   test('ages: later of folder and log.jsonl mtime; null when gone', () => {
     const root = makeTriageFactory();
-    const dir = path.join(root, 'temp', 'stations', 'VM1', 'output', 'wp-1');
+    const dir = path.join(root, '.factory', 'stations', 'VM1', 'output', 'wp-1');
     utimesSync(dir, new Date('2026-01-01T00:00:00Z'), new Date('2026-01-01T00:00:00Z'));
     utimesSync(path.join(dir, 'log.jsonl'), new Date('2026-02-01T00:00:00Z'), new Date('2026-02-01T00:00:00Z'));
     const { ages } = runQuery({ type: 'ages', path: root, dirs: ['VM1/output/wp-1', 'VM1/done/gone'] });
@@ -202,24 +218,24 @@ describe('triage queries', () => {
   test('remove: deletes done/output workpieces', () => {
     const root = makeTriageFactory();
     expect(runQuery({ type: 'remove', path: root, dirs: ['VM1/done/wp-1', 'VM2/output/inv/wp-2'], keep: [] }).removed).toHaveLength(2);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM1', 'done', 'wp-1'))).toBe(false);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM2', 'output', 'inv'))).toBe(true);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM1', 'done', 'wp-1'))).toBe(false);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM2', 'output', 'inv'))).toBe(true);
   });
 
   test.each([
     ['a failed bin', ['VM2/failed/wp-3'], [], /Only done and output/],
     ['a kept bin', ['VM1/done/wp-1'], ['VM1/done'], /keep list/],
     ['a dir without pointer.json', ['VM1/done/not-a-workpiece'], [], /no pointer.json/],
-    ['a path outside temp/stations', ['VM1/done/../../../../x'], [], /Only done and output|outside temp\/stations/],
+    ['a path outside the station folders', ['VM1/done/../../../../x'], [], /Only done and output|outside the station folders/],
   ])('remove refuses %s, and deletes nothing in that batch', (_, dirs, keep, msg) => {
     const root = makeTriageFactory();
     expect(() => runQuery({ type: 'remove', path: root, dirs: ['VM1/output/wp-1', ...dirs], keep })).toThrow(msg);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM1', 'output', 'wp-1'))).toBe(true);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM1', 'output', 'wp-1'))).toBe(true);
   });
 
   test('requeue: failed and done workpieces go back to their own input, flat, minus the stale error', () => {
     const root = makeTriageFactory();
-    const st = path.join(root, 'temp', 'stations');
+    const st = path.join(root, '.factory', 'stations');
     writeFileSync(path.join(st, 'VM2', 'failed', 'wp-3', 'error.txt'), 'boom');
     writeFileSync(path.join(st, 'VM2', 'failed', 'wp-3', 'log.jsonl'), '{"ts":"t","station":"VM2","event":"station_failed"}\n');
     mkdirSync(path.join(st, 'VM2', 'failed', 'inv', 'wp-4'), { recursive: true });
@@ -246,19 +262,19 @@ describe('triage queries', () => {
     ['an output workpiece', ['VM1/output/wp-1'], /Only failed and done/],
     ['an output workpiece dressed up as failed', ['VM2/failed/../output/inv/wp-2'], /Only failed and done/],
     ['a dir without pointer.json', ['VM1/done/not-a-workpiece'], /no pointer.json/],
-    ['a path outside temp/stations', ['VM2/failed/../../../../x'], /outside temp\/stations/],
+    ['a path outside the station folders', ['VM2/failed/../../../../x'], /outside the station folders/],
   ])('requeue refuses %s, and moves nothing in that batch', (_, dirs, msg) => {
     const root = makeTriageFactory();
     expect(() => runQuery({ type: 'requeue', path: root, dirs: ['VM2/failed/wp-3', ...dirs] })).toThrow(msg);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM2', 'failed', 'wp-3', 'error.json'))).toBe(true);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM2', 'input'))).toBe(false);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM2', 'failed', 'wp-3', 'error.json'))).toBe(true);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM2', 'input'))).toBe(false);
   });
 
   test('requeue refuses when input already holds that id', () => {
     const root = makeTriageFactory();
-    mkdirSync(path.join(root, 'temp', 'stations', 'VM2', 'input', 'wp-3'), { recursive: true });
+    mkdirSync(path.join(root, '.factory', 'stations', 'VM2', 'input', 'wp-3'), { recursive: true });
     expect(() => runQuery({ type: 'requeue', path: root, dirs: ['VM2/failed/wp-3'] })).toThrow(/already exists/);
-    expect(existsSync(path.join(root, 'temp', 'stations', 'VM2', 'failed', 'wp-3'))).toBe(true);
+    expect(existsSync(path.join(root, '.factory', 'stations', 'VM2', 'failed', 'wp-3'))).toBe(true);
   });
 });
 

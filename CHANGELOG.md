@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+Simplify stage 9, expand: reads the runtime folder of lib-factory 0.52 and later.
+
+### Changed
+- The probe reads the station folders from `.factory/stations/` and the definitions from
+  `.factory/factory.json`. A factory not yet restarted on lib-factory 0.52 is still read from
+  `temp/stations/` and `.orchestrator/factory.json`.
+- The `state` query adds `stations_root`; workpiece folder links use it.
+
 ## [0.8.0] - 2026-12-04
 
 Simplify stage 7, contract: needs lib-factory 0.50 or later in the factory.

@@ -22,14 +22,14 @@ import { loadLines, loadLogs, workpieceLocation } from '../../utils/factory-data
  */
 export async function listWorkpiecesHandler(argv, factory) {
   const { line: line_arg, bin: bin_arg, match: match_arg, json } = argv;
-  const { root, lines } = loadLines(factory);
+  const { stations_root, lines } = loadLines(factory);
 
   if (Object.keys(lines).length === 0) {
     if (json) {
       console.log(JSON.stringify({ header: 'Workpieces', workpieces: [] }, null, 2));
       return;
     }
-    console.log(`No lines for ${factory.name}: .orchestrator/factory.json is written when the factory session starts.`);
+    console.log(`No lines for ${factory.name}: .factory/factory.json is written when the factory session starts.`);
     return;
   }
 
@@ -73,7 +73,7 @@ export async function listWorkpiecesHandler(argv, factory) {
       id,
       position: positionShort(pos),
       last_event: formatLastEventCompact(logs[rel] || []),
-      folder: workpieceLocation(factory, root, rel),
+      folder: workpieceLocation(factory, stations_root, rel),
     };
   });
 

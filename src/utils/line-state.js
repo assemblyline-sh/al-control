@@ -196,7 +196,7 @@ export function idsOnLine(line) {
 }
 
 /**
- * Workpiece dir relative to temp/stations/ — the form the probe's `logs`
+ * Workpiece dir relative to the station folders — the form the probe's `logs`
  * query takes.
  * @param {Position} pos
  * @param {string} workpiece_id

@@ -94,7 +94,7 @@ async function watchLoop(factory, ids, { interval_secs, single }) {
   const state = new Map();
 
   const snapshot = () => {
-    const { root, lines } = loadLines(factory);
+    const { stations_root, lines } = loadLines(factory);
     const tracked = ids
       .filter((id) => !state.get(id)?.finished)
       .map((id) => {
@@ -102,7 +102,7 @@ async function watchLoop(factory, ids, { interval_secs, single }) {
         return { id, pos, rel: pos ? workpieceRelDir(pos, id) : null };
       });
     const logs = loadLogs(factory, tracked.filter((t) => t.pos).map((t) => t.rel));
-    return { root, tracked, logs };
+    return { stations_root, tracked, logs };
   };
 
   const seed = snapshot();
@@ -123,7 +123,7 @@ async function watchLoop(factory, ids, { interval_secs, single }) {
 
   while (true) {
     await new Promise((r) => setTimeout(r, interval_secs * 1000));
-    const { root, tracked, logs } = snapshot();
+    const { stations_root, tracked, logs } = snapshot();
 
     for (const { id, pos, rel } of tracked) {
       const prev = state.get(id);
@@ -140,7 +140,7 @@ async function watchLoop(factory, ids, { interval_secs, single }) {
       const events = logs[rel];
       if (pos_key !== prev.pos_key) {
         console.log(`${formatTime(new Date())}${tag(id)}  → moved from ${prev.pos_key} to ${pos_key}`);
-        console.log(`${single ? 'Folder: ' : '                          '}${workpieceLocation(factory, root, rel)}`);
+        console.log(`${single ? 'Folder: ' : '                          '}${workpieceLocation(factory, stations_root, rel)}`);
         prev.pos_key = pos_key;
         prev.log_count = events.length;
       } else if (events.length > prev.log_count) {

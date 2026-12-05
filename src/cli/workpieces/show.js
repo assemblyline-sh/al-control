@@ -20,7 +20,7 @@ const LINE_MAX = 300;
  */
 export async function showWorkpieceHandler(argv, factory) {
   const { id: query, json } = argv;
-  const { root, lines } = loadLines(factory);
+  const { stations_root, lines } = loadLines(factory);
   const matches = findWorkpieceMatches(query, lines);
 
   if (!matches.has(query) && matches.size > 1) {
@@ -35,7 +35,7 @@ export async function showWorkpieceHandler(argv, factory) {
   const pos = resolvePosition(id, lines);
   const rel = workpieceRelDir(pos, id);
   const journey = loadLogs(factory, [rel])[rel];
-  const folder = workpieceLocation(factory, root, rel);
+  const folder = workpieceLocation(factory, stations_root, rel);
   const { files, error } = loadWorkpieceFiles(factory, rel);
 
   if (json) {

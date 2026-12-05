@@ -10,7 +10,7 @@ import { buildLineState } from './line-state.js';
 
 /**
  * Station + line definitions: what the factory session read from the orchestrator at its last
- * start (`.orchestrator/factory.json`).
+ * start (`.factory/factory.json`).
  * @param {import('../config.js').FactoryContext} factory
  * @returns {{root: string, stations: import('./line-state.js').StationDef[], lines: Object<string, object>}}
  */
@@ -32,15 +32,15 @@ export function loadLineSummaries(factory) {
  * Live per-line state, plus the station defs it was built from and the
  * orphaned failed folders (no pointer.json) per station.
  * @param {import('../config.js').FactoryContext} factory
- * @returns {{root: string, lines: Object<string, import('./line-state.js').LineState>, stations: import('./line-state.js').StationDef[], orphans: Object<string, Object<string, string>>}}
+ * @returns {{root: string, stations_root: string, lines: Object<string, import('./line-state.js').LineState>, stations: import('./line-state.js').StationDef[], orphans: Object<string, Object<string, string>>}}
  */
 export function loadLines(factory) {
   const state = probe(factory.host, { type: 'state', path: factory.path });
-  return { root: state.root, lines: buildLineState(state), stations: state.stations, orphans: state.orphans ?? {} };
+  return { root: state.root, stations_root: state.stations_root, lines: buildLineState(state), stations: state.stations, orphans: state.orphans ?? {} };
 }
 
 /**
- * Parsed log.jsonl per workpiece dir (relative to temp/stations/).
+ * Parsed log.jsonl per workpiece dir (relative to the station folders).
  * @param {import('../config.js').FactoryContext} factory
  * @param {string[]} rel_dirs
  * @returns {Object<string, Array<{ts: string, station: string, event: string}>>}
@@ -104,21 +104,21 @@ export function loadWorkpieceFiles(factory, rel_dir) {
 
 /**
  * Absolute path of a workpiece folder on its host.
- * @param {string} root - absolute factory root on the host (from the probe)
- * @param {string} rel_dir - workpiece dir relative to temp/stations/
+ * @param {string} stations_root - absolute station folders on the host (from the probe)
+ * @param {string} rel_dir - workpiece dir relative to the station folders
  */
-export function workpiecePath(root, rel_dir) {
-  return path.posix.join(root, 'temp', 'stations', rel_dir);
+export function workpiecePath(stations_root, rel_dir) {
+  return path.posix.join(stations_root, rel_dir);
 }
 
 /**
  * Where a workpiece folder lives: a Cmd-clickable file:// URL locally,
  * `host:/abs/path` (scp-style) on a remote host.
  * @param {import('../config.js').FactoryContext} factory
- * @param {string} root - absolute factory root on the host (from the probe)
- * @param {string} rel_dir - workpiece dir relative to temp/stations/
+ * @param {string} stations_root - absolute station folders on the host (from the probe)
+ * @param {string} rel_dir - workpiece dir relative to the station folders
  */
-export function workpieceLocation(factory, root, rel_dir) {
-  const abs = workpiecePath(root, rel_dir);
+export function workpieceLocation(factory, stations_root, rel_dir) {
+  const abs = workpiecePath(stations_root, rel_dir);
   return factory.host.is_local ? `file://${encodeURI(abs)}` : `${factory.host.ssh}:${abs}`;
 }

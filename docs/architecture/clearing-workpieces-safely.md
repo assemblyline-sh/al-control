@@ -15,7 +15,7 @@
 
 Checked for every dir before any is deleted; one bad dir fails the whole batch:
 
-- inside `temp/stations/`;
+- inside the factory's station folders (`.factory/stations/`);
 - bin segment is `done` or `output`;
 - not in the `keep` list the client sends;
 - has a `pointer.json` — so a sub-bin or a stray dir is never removed as if it were a workpiece.

@@ -25,7 +25,7 @@ export async function statusLineHandler(argv, factory) {
 
   const noLines = () => {
     if (json) console.log(JSON.stringify({}, null, 2));
-    else console.log(`No lines for ${factory.name}: .orchestrator/factory.json is written when the factory session starts.`);
+    else console.log(`No lines for ${factory.name}: .factory/factory.json is written when the factory session starts.`);
   };
 
   const renderOnce = () => {

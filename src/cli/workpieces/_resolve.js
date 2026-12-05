@@ -6,10 +6,10 @@ import { loadLines } from '../../utils/factory-data.js';
  * act on a single folder. Exits with the candidates when it's ambiguous.
  * @param {import('../../config.js').FactoryContext} factory
  * @param {string} query
- * @returns {{id: string, root: string, rel: string}}
+ * @returns {{id: string, stations_root: string, rel: string}}
  */
 export function resolveOneWorkpiece(factory, query) {
-  const { root, lines } = loadLines(factory);
+  const { stations_root, lines } = loadLines(factory);
   const found = resolveWorkpieceQuery(query, lines);
   if (!found) {
     console.error(`No workpiece matches "${query}".`);
@@ -21,5 +21,5 @@ export function resolveOneWorkpiece(factory, query) {
     console.error(`"${query}" matches ${found.ambiguous.length} workpieces; use the full id:\n  ${shown.join('\n  ')}${more ? `\n  … +${more} more` : ''}`);
     process.exit(1);
   }
-  return { id: found.id, root, rel: workpieceRelDir(found.pos, found.id) };
+  return { id: found.id, stations_root, rel: workpieceRelDir(found.pos, found.id) };
 }

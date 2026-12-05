@@ -11,7 +11,7 @@ The split exists so the probe can be shipped to a remote host verbatim (see [How
 - **Its pure functions are exported.** The line model (`topoSortStations`, `computeTerminal`, `groupLines`, `summarizeCounts`) is imported by the CLI, not copied. Apps that bundle the probe vendor `@assemblyline/al-control/probe` and byte-check it against the version they pin.
 - **Writes nothing to stdout** except the envelope from `main()`. stdout is the data channel.
 - **Stays Node 18-compatible.** A host's `/usr/bin/node` can be old (a stock Ubuntu one is v18).
-- **Contains every path.** Workpiece dirs go through `stationsPath()` (must stay under `temp/stations/`); file reads must stay inside the workpiece dir. Paths come from the client, and a probe bug is a prod bug.
+- **Contains every path.** Workpiece dirs go through `stationsPath()` (must stay under `.factory/stations/`); file reads must stay inside the workpiece dir. Paths come from the client, and a probe bug is a prod bug.
 - **Re-checks before it writes.** `remove` doesn't trust the client's selection — see [Clearing Workpieces Safely](/docs/architecture/clearing-workpieces-safely.md).
 - **Resolves `~` itself.** Config paths are host paths; only the host knows its home dir. The resolved `root` comes back in every factory query.
 

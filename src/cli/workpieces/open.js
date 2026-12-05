@@ -13,8 +13,8 @@ import { resolveOneWorkpiece } from './_resolve.js';
  * @param {import('../../config.js').FactoryContext} factory
  */
 export async function openHandler(argv, factory) {
-  const { root, rel } = resolveOneWorkpiece(factory, argv.id);
-  const dir = workpiecePath(root, rel);
+  const { stations_root, rel } = resolveOneWorkpiece(factory, argv.id);
+  const dir = workpiecePath(stations_root, rel);
   if (factory.host.is_local) {
     const res = spawnSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [dir], { stdio: 'inherit' });
     if (res.error || res.status !== 0) console.log(dir);
