@@ -1,6 +1,10 @@
 # Probe Does I/O, Client Does Logic
 
-Every read of a host's filesystem or process table — and the writes, `remove` and `requeue` — goes through `src/probe.js`. So does the line model (station order, terminal, per-line summary), so every client gets the same answer ([0006](/docs/decisions/0006-the-probe-computes-the-line-model.md)). Positions and formatting run on the client.
+Every read of a host's filesystem or process table — and the writes, `remove` and `requeue` — goes through `src/probe.js`. So does the line model (station order, terminal, per-line summary), so every client gets the same answer. Positions and formatting run on the client.
+
+## Where lines and stations come from
+
+The probe reads them from the factory's `.factory/factory.json` (`readDefs`; `.orchestrator/factory.json` when that is absent). The factory session writes the file when it starts, from the definitions the Orchestrator holds for its location; the probe never calls the Orchestrator. A factory whose session has never started has no file, and the probe returns no lines or stations (`source: 'none'`). A change in the Orchestrator shows here only after the session restarts.
 
 The split exists so the probe can be shipped to a remote host verbatim (see [How a Probe Call Reaches a Remote Host](/docs/architecture/remote-probe-transport.md)). Locally the client calls the same `runQuery()` in-process, so local and remote share one code path.
 
@@ -35,4 +39,3 @@ Add a `case` to `runQuery()`, extend the `ProbeQuery` typedef, call it via `prob
 - [How a Probe Call Reaches a Remote Host](/docs/architecture/remote-probe-transport.md)
 - [Code Copied From al-factory](/docs/architecture/code-copied-from-al-factory.md)
 - [Clearing Workpieces Safely](/docs/architecture/clearing-workpieces-safely.md)
-- [0002 — Remote hosts run a piped probe](/docs/decisions/0002-remote-hosts-run-a-piped-probe.md)

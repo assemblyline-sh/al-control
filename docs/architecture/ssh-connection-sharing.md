@@ -11,7 +11,7 @@ Set in `sshArgs()` (`src/transport.js`): `ControlMaster=auto`, `ControlPersist=1
 
 ## Socket location
 
-Sockets always live under `$HOME/.al/al-control/`, even when `AL_CONTROL_CONFIG_DIR` points elsewhere. Unix socket paths cap at 104 bytes, and ssh first binds a temporary socket 17 characters longer (`<path>.XXXXXXXXXXXXXXXX`); a deep override dir made ssh fail with `ControlPath too long`. That cap is why the root is the short `.al` ([decision 0007](/docs/decisions/0007-config-root-is-dot-al.md)) and why the name isn't ssh's `%C`, which is always 40 characters. If the `$HOME` path is over 54 characters, sharing is skipped.
+Sockets always live under `$HOME/.al/al-control/`, even when `AL_CONTROL_CONFIG_DIR` points elsewhere. Unix socket paths cap at 104 bytes, and ssh first binds a temporary socket 17 characters longer (`<path>.XXXXXXXXXXXXXXXX`); a deep override dir made ssh fail with `ControlPath too long`. That cap is why the root is the short `.al` and why the name isn't ssh's `%C`, which is always 40 characters. If the `$HOME` path is over 54 characters, sharing is skipped.
 
 ## Living with it
 

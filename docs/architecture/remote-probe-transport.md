@@ -44,4 +44,3 @@ Only stdout is piped; stderr goes straight to the terminal. Tailscale SSH's chec
 - [Probe Does I/O, Client Does Logic](/docs/architecture/probe-does-io-client-does-logic.md)
 - [SSH Connection Sharing](/docs/architecture/ssh-connection-sharing.md)
 - [node and pm2 Over Non-Interactive SSH](/docs/architecture/node-and-pm2-over-non-interactive-ssh.md)
-- [0002 — Remote hosts run a piped probe](/docs/decisions/0002-remote-hosts-run-a-piped-probe.md)

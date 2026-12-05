@@ -32,6 +32,6 @@ A failed folder without `pointer.json` (seen in practice on several factories) i
 
 ## Related Notes
 
-- [0005 — Guarded clear of done and finished](/docs/decisions/0005-guarded-clear-of-done-and-finished.md)
 - [Probe Does I/O, Client Does Logic](/docs/architecture/probe-does-io-client-does-logic.md)
 - [Resolving the Target Host and Factory](/docs/architecture/resolving-the-target-host-and-factory.md)
+- [How a Probe Call Reaches a Remote Host](/docs/architecture/remote-probe-transport.md)

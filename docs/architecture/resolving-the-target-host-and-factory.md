@@ -33,6 +33,6 @@ Hints printed by handlers ("Run `al-control lines status …`") reuse `factory.f
 
 ## Related Notes
 
-- [0003 — One current host; `-f` always required](/docs/decisions/0003-one-current-host-and-w-always-required.md)
 - [How a Probe Call Reaches a Remote Host](/docs/architecture/remote-probe-transport.md)
 - [Matching Factories to pm2 Processes](/docs/architecture/matching-factories-to-pm2-processes.md)
+- [SSH Connection Sharing](/docs/architecture/ssh-connection-sharing.md)

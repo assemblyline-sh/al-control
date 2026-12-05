@@ -19,7 +19,7 @@ Every `process.cwd()` became an explicit factory root.
 
 ## Output parity
 
-`--json` of `lines status`, `lines list`, `lines show <line>`, `lines status <line>`, `stations status <code>` was byte-identical to al-factory's on factory-acme (2026-10-09). Deliberate differences:
+`--json` of `lines status`, `lines list`, `lines show <line>`, `lines status <line>`, `stations status <code>` matches al-factory's byte for byte. Deliberate differences:
 
 - `workpieces list/show --json`: `link` → `folder`. On a remote host it's `host:/abs/path`, not a `file://` URL.
 - `--watch` has no `-f` alias; `-f` is `--factory`.
@@ -29,4 +29,4 @@ Every `process.cwd()` became an explicit factory root.
 
 - [Probe Does I/O, Client Does Logic](/docs/architecture/probe-does-io-client-does-logic.md)
 - [Matching Factories to pm2 Processes](/docs/architecture/matching-factories-to-pm2-processes.md)
-- [0001 — al-control is a separate CLI](/docs/decisions/0001-separate-cli-not-a-reshaped-al-factory.md)
+- [Resolving the Target Host and Factory](/docs/architecture/resolving-the-target-host-and-factory.md)

@@ -15,7 +15,7 @@ Process rows come from the probe (logic from al-factory's `factory-processes.js`
 
 ## `start` after `stop` reuses the pm2 entry
 
-`procs start` runs `pm2 start <main> --name <dir>` from the root. When a stopped entry with that name exists, pm2 applies `restartProcessId` to it — same id, same saved settings, no duplicate. Observed 2026-10-09 locally and on build-box (`factory-globex`, id 6).
+`procs start` runs `pm2 start <main> --name <dir>` from the root. When a stopped entry with that name exists, pm2 applies `restartProcessId` to it — same id, same saved settings, no duplicate.
 
 ## Not checked: two copies of one factory
 
