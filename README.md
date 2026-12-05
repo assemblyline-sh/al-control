@@ -24,9 +24,8 @@ al-control workpieces errors                    # why things failed, on every fa
 al-control procs restart -f factory-acme
 ```
 
-al-control doesn't run stations or change definitions: [al-orc](https://github.com/assemblyline-sh/al-orc)
-talks to the Orchestrator, and `npx factory stations run <CODE>`, from
-[lib-factory](https://github.com/assemblyline-sh/lib-factory), runs one station locally.
+al-control doesn't run stations or change definitions: see
+[how it divides the work with al-orc and `npx factory`](https://assemblyline.sh/docs/reference).
 
 ## Docs
 
