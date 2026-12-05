@@ -15,7 +15,7 @@ Simplify stage 9, expand: reads the runtime folder of lib-factory 0.52 and later
 - The probe reads the station folders from `.factory/stations/` and the definitions from
   `.factory/factory.json`. A factory not yet restarted on lib-factory 0.52 is still read from
   `temp/stations/` and `.orchestrator/factory.json`.
-- The `state` query adds `stations_root`; workpiece folder links use it.
+- The `state` and `factories` queries add `stations_root`; workpiece folder links use it.
 
 ## [0.8.0] - 2026-12-04
 

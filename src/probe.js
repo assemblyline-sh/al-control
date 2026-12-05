@@ -802,7 +802,7 @@ export function runQuery(query) {
     case 'factories': {
       const factories = Object.entries(query.paths).map(([name, p]) => {
         const root = resolveRoot(p);
-        return { name, root, exists: fs.existsSync(root), main: factoryPackageInfo(root)?.main ?? null };
+        return { name, root, stations_root: stationsRoot(root), exists: fs.existsSync(root), main: factoryPackageInfo(root)?.main ?? null };
       });
       return { factories, ...listRunningFactories() };
     }

@@ -146,8 +146,8 @@ describe('runQuery', () => {
     writeFileSync(path.join(root, 'package.json'), JSON.stringify({ main: 'src/index.js', dependencies: { '@assemblyline/lib-factory': '1' } }));
     const out = runQuery({ type: 'factories', paths: { a: root, gone: '/definitely/not/here' } });
     expect(out.factories).toEqual([
-      { name: 'a', root, exists: true, main: 'src/index.js' },
-      { name: 'gone', root: '/definitely/not/here', exists: false, main: null },
+      { name: 'a', root, stations_root: path.join(root, '.factory', 'stations'), exists: true, main: 'src/index.js' },
+      { name: 'gone', root: '/definitely/not/here', stations_root: '/definitely/not/here/temp/stations', exists: false, main: null },
     ]);
     expect(Array.isArray(out.procs)).toBe(true);
     expect(typeof out.pm2_found).toBe('boolean');
