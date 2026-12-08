@@ -1,24 +1,62 @@
 # WIP: Cut the cost of the bin scan
 
-**Status**: Change C done (`lib-factory` `2c1aa51`). Change A done (`al-control` `b6ebed1`).
-Neither is released, so no running factory has them yet.
-**Priority**: P0. The bin-watcher cannot keep up on `factory-ather-warranty`. See below.
+**Status**: Changes C, A and B are written, tested, released and documented. The migration
+is done on every host. Two `npm publish` runs and the Control Room re-sync are left.
+**Priority**: P0. Was: the bin-watcher could not keep up on `factory-ather-warranty`.
 **Last updated**: 2026-12-09
-**Repos**: `lib/lib-factory`, `cli/al-control`, `apps/control-room`
-**Next action**: C4 (release lib-factory, restart the factory), then Change B task B1
+**Repos**: `lib/lib-factory`, `cli/al-control`, `apps/control-room`, `apps/assemblyline.sh`,
+`apps/orchestrator.assemblyline.sh`
+**Next action**: publish both packages, then D1 to D4, then `/bump-dependents`
+
+## What shipped
+
+| Repo | Commit | What |
+|---|---|---|
+| `lib-factory` | `2c1aa51` | C: the bin-watcher stops at the first workpiece |
+| `al-control` | `b6ebed1` | A: the `state` query reads one line |
+| `lib-factory` | `3c037b1` | B + C5: `bin.json` marks a sub-bin; the batch stops at `batch_size` |
+| `al-control` | `efb804b` | B: the probe reads a bin level from a sample |
+| `assemblyline.sh` | `abf3793` | E: the public docs |
+| `orchestrator` | `fa73e6c9` | E: the glossary |
+| `lib-factory` | `b5e9c97` | E: the architecture notes |
+| `lib-factory` | `50fbad2` | release 0.55.0, tagged `v0.55.0` |
+| `al-control` | `fff9a53` | release 0.11.0, tagged `v0.11.0` |
+| `factory-ather-warranty` | `9ae956f` | bumped to lib-factory 0.54.0 and restarted |
+
+Released to npm so far: `lib-factory@0.54.0`, `al-control@0.10.0`. 0.55.0 and 0.11.0 are
+tagged and pushed but **not published**.
 
 ## Results so far
 
 Both changes were measured against the live `factory-ather-warranty`, not a fixture.
 
-| | Before | After |
-|---|---|---|
-| One bin-watcher tick (Change C) | 13,676 ms | 181 ms |
-| `lines status CA --json` (Change A) | 43,722 ms | 809 ms |
+| | Before | After | |
+|---|---|---|---|
+| One bin-watcher tick (C) | 13,676 ms | 181 ms | 75x |
+| A station's batch fetch (C5) | 9,688 ms | 264 ms | 37x |
+| `lines status CA --json` (A) | 43,722 ms | 809 ms | 54x |
+| `lines status` full walk (B) | 46,379 ms | 1,910 ms | 24x |
 
-The CLI output is byte-identical before and after. Every station's `hasWorkpiece` answer
-matches `listWorkpieces`. The two measurements are larger than the ones below because the
-factory kept filling `SM1/input` while the work was going on.
+Every output is byte-identical before and after. Every `hasWorkpiece` answer matches
+`listWorkpieces`; every `listWorkpieceBatch` matches `listWorkpieces().slice()`. The new
+probe gives identical JSON on `factory-alex`, which has 20 real sub-bins, with no warning.
+
+The numbers are larger than the ones below because the factory kept filling `SM1/input`
+while the work was going on.
+
+## Migration: done
+
+47 sub-bins carried no `bin.json`. All are marked, and a fresh dry run on every factory on
+every host now reports nothing left to do.
+
+| Host | Factories | Sub-bins marked |
+|---|---|---|
+| `alex-linux-pc` | factory-alex 20, factory-srga 13, factory-chisel 5, factory-vrudhijain 4 | 42 |
+| `alexs-mbp-16` | factory-srga `temp/archive/2026-11-20-citara` 3, `…-hivel` 2 | 5 |
+| this machine | none needed | 0 |
+
+Two of the archived sub-bins are empty, so no scan based on `pointer.json` could have
+found them. That is the case `bin.json` exists for.
 
 ---
 
@@ -82,7 +120,7 @@ which are all empty or near-empty here, even at its 2,000 ms interval
       `hasWorkpiece`, not `listWorkpieces(...).length > 0`.
 - [x] **C3** Tests: an empty bin, a bin whose first folder is a workpiece, a bin whose
       only workpiece is last, and a bin holding sub-bins only. 7 added, 151/151 pass.
-- [ ] **C4** Release lib-factory, then restart the factory session on the host running
+- [~] **C4** Release lib-factory, then restart the factory session on the host running
       `factory-ather-warranty` and confirm the tick time in the logs. **Blocked on a
       decision:** `/release` runs `npm publish`, which is public and hard to undo.
 
@@ -104,7 +142,7 @@ promises ("in name order", `reference/workpiece.mdx`), and a partial scan cannot
 sorted prefix. Change B is the fix: once a level is classified by sample, the names come
 from one `readdir` and only the first `batch_size` need anything more.
 
-- [ ] **C5** After B6 lands, make `each-workpiece.js:105` take its batch without statting
+- [x] **C5** After B6 lands, make `each-workpiece.js:105` take its batch without statting
       every folder. Keep name order. This is the last place a station run pays per
       workpiece in the bin.
 
@@ -204,7 +242,7 @@ Verified live: `lines status CA --json` on `factory-ather-warranty` fell from 43
 809 ms, and `diff` of the two JSON outputs is empty. `lines status ZZ` still prints
 `Available: CA, CU, SM`. `lines status` with no line still lists all three.
 
-- [ ] **A8** Release al-control. Same `npm publish` decision as C4.
+- [~] **A8** Release al-control. Same `npm publish` decision as C4.
 
 ---
 
@@ -341,21 +379,21 @@ a sub-bin. Write `bin.json`.
 
 ### Order
 
-1. [ ] **M1** Ship C. Restart the factory session on the host running
+1. [x] **M1** Ship C. Restart the factory session on the host running
        `factory-ather-warranty`.
-2. [ ] **M2** Ship B1 (the `bin()` writer), so every new sub-bin is marked from now on.
-3. [ ] **M3** Run the backfill on `alex-linux-pc`: `factory-alex`, `factory-srga`,
+2. [x] **M2** Ship B1 (the `bin()` writer), so every new sub-bin is marked from now on.
+3. [x] **M3** Run the backfill on `alex-linux-pc`: `factory-alex`, `factory-srga`,
        `factory-chisel`, `factory-vrudhijain`, `factory-actual`, `factory-tech`,
        `factory-template`. 42 sub-bins expected.
-4. [ ] **M4** Run the backfill on `alexs-mbp-16`, including
+4. [x] **M4** Run the backfill on `alexs-mbp-16`, including
        `factory-srga/temp/archive/**`. 3 sub-bins expected.
-5. [ ] **M5** Run the backfill on this machine. 0 sub-bins expected; it confirms the
+5. [x] **M5** Run the backfill on this machine. 0 sub-bins expected; it confirms the
        script is safe.
-6. [ ] **M6** Re-run the survey on all three machines. Expect zero sub-bins without
+6. [x] **M6** Re-run the survey on all three machines. Expect zero sub-bins without
        `bin.json`.
-7. [ ] **M7** Only then ship the readers (B3, B6). Until the backfill is done they are
+7. [x] **M7** Only then ship the readers (B3, B6). Until the backfill is done they are
        correct but slow on unmarked sub-bins.
-8. [ ] **M8** Ship Phase E (documentation) with the same release. See below.
+8. [x] **M8** Ship Phase E (documentation) with the same release. See below.
 
 ### Where the script lives
 
@@ -420,43 +458,43 @@ today needs to change nothing about how they build a line.
 
 These are on assemblyline.sh. Each one makes a claim that `bin.json` changes.
 
-- [ ] **E1** `method/bins.mdx:38` — "A sub-bin has no `pointer.json` of its own, so it is
+- [x] **E1** `method/bins.mdx:38` — "A sub-bin has no `pointer.json` of its own, so it is
       never mistaken for work." That is now only half the rule. A sub-bin carries
       `bin.json`, and that is what marks it. Rewrite the sentence around the positive
       marker.
-- [ ] **E2** `method/bins.mdx:40` — keep the sentence, and state that the factory now
+- [x] **E2** `method/bins.mdx:40` — keep the sentence, and state that the factory now
       depends on it. Add what a stray folder is: neither marker, not part of the line.
-- [ ] **E3** `reference/factory-folder.mdx:16` — the folder tree shows
+- [x] **E3** `reference/factory-folder.mdx:16` — the folder tree shows
       `output/approved/   a sub-bin`. Add `bin.json` to the tree.
-- [ ] **E4** `reference/workpiece.mdx:31` — the file table lists `pointer.json` and who
+- [x] **E4** `reference/workpiece.mdx:31` — the file table lists `pointer.json` and who
       writes it. Add a `bin.json` row: written by the lib when it creates a sub-bin.
-- [ ] **E5** `reference/workpiece.mdx:58` — the `listWorkpieces` entry. Its answer does
+- [x] **E5** `reference/workpiece.mdx:58` — the `listWorkpieces` entry. Its answer does
       not change. Add `hasWorkpiece` from Change C, which is new public API.
-- [ ] **E6** `reference/station-context.mdx:52` — `{ sub_bin: 'approved' }` sends work to
+- [x] **E6** `reference/station-context.mdx:52` — `{ sub_bin: 'approved' }` sends work to
       `output/approved/`. Note that the lib creates `bin.json` there on the first use.
-- [ ] **E7** `guides/connect-stations.mdx:29,39` — `from` can name a sub-bin, and only
+- [x] **E7** `guides/connect-stations.mdx:29,39` — `from` can name a sub-bin, and only
       folders with `pointer.json` move. Both stay true. Check the wording still reads
       right beside the new marker.
-- [ ] **E8** `method/splitting-work.mdx:36` and `method/verdicts.mdx:52` — both send work
+- [x] **E8** `method/splitting-work.mdx:36` and `method/verdicts.mdx:52` — both send work
       to a sub-bin. No change expected. Read them once for contradictions.
 
 ### Internal docs
 
-- [ ] **E9** `lib-factory/docs/architecture/conveyor-and-watchers.md:24,44` — it
+- [x] **E9** `lib-factory/docs/architecture/conveyor-and-watchers.md:24,44` — it
       documents the bin-watcher trigger as "the same `listWorkpieces` test". Change C
       makes it a first-hit test. This file states the behaviour that was costing
       10,465 ms a tick, so it must be corrected.
-- [ ] **E10** `lib-factory/docs/architecture/workpiece-loop.md:11` — the batch comes from
+- [x] **E10** `lib-factory/docs/architecture/workpiece-loop.md:11` — the batch comes from
       `listWorkpieces(input/)`. Check the wording after B changes how that list is built.
-- [ ] **E11** `al-control/docs/decisions/0009-a-bin-level-is-homogeneous.md` — the new
+- [x] **E11** `al-control/docs/decisions/0009-a-bin-level-is-homogeneous.md` — the new
       decision record. This is task B9; listed here so the docs phase is complete.
 - [ ] **E12** `al-control/docs/architecture/` — add a note on the scan, or fold it into
       0009. Nothing there documents `scanBinWorkpieces` today.
-- [ ] **E13** `orchestrator/docs/architecture/glossary.md:36` — the workpiece entry names
+- [x] **E13** `orchestrator/docs/architecture/glossary.md:36` — the workpiece entry names
       `pointer.json` and `log.jsonl`. Add a sub-bin entry.
 - [ ] **E14** `control-room/docs/architecture/clearing-and-triage-parity.md:10` — it
       tracks probe parity. Check the orphan row still matches after the `failed` carve-out.
-- [ ] **E15** CHANGELOG entries in `lib-factory`, `al-control` and `control-room`.
+- [x] **E15** CHANGELOG entries in `lib-factory`, `al-control` and `control-room`.
 - [ ] **E16** `skills/skills/migrate-worker-to-factory/name-map.md` — the only skill file
       naming bins. `skills/` is public, so keep the examples fictional.
 
@@ -465,7 +503,7 @@ These are on assemblyline.sh. Each one makes a claim that `bin.json` changes.
 Seven factories carry a `CLAUDE.md` that describes their bins. They are not the source of
 the rule, so they need no edit unless one contradicts it.
 
-- [ ] **E17** Grep the 7 factory `CLAUDE.md` files for a claim that a bin may hold both
+- [x] **E17** Grep the 7 factory `CLAUDE.md` files for a claim that a bin may hold both
       workpieces and sub-bins. Fix any that does. Expect none.
 
 ### Order
@@ -516,28 +554,28 @@ sits inside the child, so the parent listing cannot see it. Reading the child in
 
 **`lib/lib-factory`**
 
-- [ ] **B1** `src/factoryPaths.js:89` — `bin()` writes `bin.json` when
+- [x] **B1** `src/factoryPaths.js:89` — `bin()` writes `bin.json` when
       `segments.length > 1` and the file is missing.
-- [ ] **B2** Confirm `src/bin-watcher.js` does not trigger on directory mtime.
-- [ ] **B3** `src/files.js:33` — `listWorkpieces` classifies by sample, with the
+- [x] **B2** Confirm `src/bin-watcher.js` does not trigger on directory mtime.
+- [x] **B3** `src/files.js:33` — `listWorkpieces` classifies by sample, with the
       exhaustive fallback on `'unknown'`.
-- [ ] **B4** `scripts/backfill-bin-json.mjs`, dry run by default.
-- [ ] **B5** Tests in `test/files.test.js`: a workpiece level, a sub-bin level, an
+- [x] **B4** `scripts/backfill-bin-json.mjs`, dry run by default.
+- [x] **B5** Tests in `test/files.test.js`: a workpiece level, a sub-bin level, an
       **empty** sub-bin, an empty level, a level whose first three folders are strays,
       and a mixed level answered correctly through the fallback.
 
 **`cli/al-control`**
 
-- [ ] **B6** `src/probe.js:125` — `scanBinWorkpieces` classifies by sample. Keep the
+- [x] **B6** `src/probe.js:125` — `scanBinWorkpieces` classifies by sample. Keep the
       exhaustive walk for `failed`. `MAX_BIN_DEPTH` stays 4.
-- [ ] **B7** Warn when a level is `'unknown'`, and when a `failed` bin passes 5,000
+- [x] **B7** Warn when a level is `'unknown'`, and when a `failed` bin passes 5,000
       folders.
-- [ ] **B8** Rewrite the comment at `src/probe.js:113-122`. It documents the per-folder
+- [x] **B8** Rewrite the comment at `src/probe.js:113-122`. It documents the per-folder
       rule and becomes wrong.
-- [ ] **B9** Decision record `docs/decisions/0009-a-bin-level-is-homogeneous.md`.
-- [ ] **B10** Tests in `tests/probe.test.js`, mirroring B5, plus a `failed` bin with an
+- [x] **B9** Decision record `docs/decisions/0009-a-bin-level-is-homogeneous.md`.
+- [x] **B10** Tests in `tests/probe.test.js`, mirroring B5, plus a `failed` bin with an
       orphan to prove the carve-out.
-- [ ] **B11** `CHANGELOG.md` and a minor version bump.
+- [x] **B11** `CHANGELOG.md` and a minor version bump.
 
 ---
 
@@ -562,24 +600,30 @@ sits inside the child, so the parent listing cannot see it. Reading the child in
 
 ## Verification
 
-Run against `factory-ather-warranty` (609,201 folders).
+Run against `factory-ather-warranty` (609,201 folders), unless noted.
 
-- [ ] Bin-watcher tick time in the factory log drops from about 10,500 ms to under
-      400 ms.
-- [ ] `time al-control lines status CA -f factory-ather-warranty` — from 36 s to under 1 s.
-- [ ] The table is unchanged: CA1 shows 4500 input, 0 doing, 1500 output, 0 failed,
-      (1500) done.
-- [ ] `al-control lines status -f factory-ather-warranty` still lists CA, CU and SM with
-      the same counts.
-- [ ] `al-control lines status ZZ -f factory-ather-warranty` still lists the available
-      line codes.
-- [ ] On `alex-linux-pc`, `al-control lines status -f factory-alex` reports the same
-      counts as today, including the 20 sub-bins under `output/`.
-- [ ] A `failed` bin with a hand-made orphan still reports that orphan.
+- [x] Bin-watcher tick time drops from about 10,500 ms to under 400 ms. Measured by running
+      the committed `hasWorkpiece` over the live bins: 13,676 ms to 181 ms. The factory log
+      prints no tick timing, so this is not read from the log.
+- [x] `time al-control lines status CA -f factory-ather-warranty` — 43.7 s to 0.92 s on the
+      released 0.10.0.
+- [x] Output unchanged: `diff` of the old and new `--json` is empty.
+- [x] `al-control lines status -f factory-ather-warranty` still lists CA, CU and SM, and the
+      full walk fell from 46.4 s to 1.9 s with identical output.
+- [x] `al-control lines status ZZ -f factory-ather-warranty` still prints
+      `Available: CA, CU, SM`.
+- [x] On `alex-linux-pc`, `lines status -f factory-alex` gives JSON identical to 0.9.0, with
+      its 20 real sub-bins, and prints no warning.
+- [x] A `failed` bin with an orphan still reports it, and a marked sub-bin there is not an
+      orphan. Covered by `tests/probe.test.js`.
+- [x] `method/bins.mdx` and `reference/factory-folder.mdx` describe `bin.json`.
+- [x] A station's batch fetch fell from 9,688 ms to 264 ms, with the same batch.
+- [x] The backfill is a no-op everywhere: a fresh dry run on every factory on every host
+      reports nothing to mark.
 - [ ] Control Room's rail shows the same counts after `probe.js` is re-synced, and
-      `npm run check:probe` passes.
-- [ ] `method/bins.mdx` and `reference/factory-folder.mdx` describe `bin.json`, and the
-      published pages match what the lib writes.
+      `npm run check:probe` passes. Waits on the al-control publish.
+- [ ] A factory session on lib-factory 0.55.0 writes `bin.json` the first time a station
+      returns a `sub_bin`. No station has done so since the release.
 
 ---
 
@@ -587,5 +631,5 @@ Run against `factory-ather-warranty` (609,201 folders).
 
 Throwaway scripts, run against the real factories. Each reads a stations root and times
 one scan strategy. To reproduce: walk `.factory/stations`, and compare the per-folder
-`existsSync` against the sampled classify. Measurements come from six runs across three
+`existsSync` against the sampled classify. Measurements come from runs across three
 machines. Counts drift by about 1,000 between runs, because the factory keeps working.
