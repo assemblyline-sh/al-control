@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-09
+
 ### Changed
 - The probe reads a bin level from a sample instead of statting every folder in it. A bin
   level holds workpieces or sub-bins and never both, as the method already says. A
