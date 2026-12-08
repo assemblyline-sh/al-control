@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `--watch` no longer blanks the screen while it reads. It erased the display first and
+  then went to read the factory, so the screen stayed empty for as long as the read took.
+  On a factory where a read takes 600 ms and the interval is 1 s, the numbers were missing
+  for more than half of every tick. The old frame now stays up until the new one is ready,
+  and the erase and the new frame are written together.
+- The probe samples a bin level across the whole listing instead of its first 3 folders.
+  A live factory churns one end of a bin: the conveyor merges a folder in place when one
+  of that name is already there, and a station copies a folder into `doing/`, and neither
+  is atomic. A folder caught mid-build carries no marker, so three probes at the churning
+  end kept reporting the level as unknown and falling back to reading every folder. On a
+  working factory that was about one call in five, on bins of 170,000 folders. Five probes
+  spread across the level brought it to zero in 20 runs.
+
 ## [0.11.0] - 2026-12-09
 
 ### Changed
