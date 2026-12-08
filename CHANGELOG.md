@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
 ### Changed
 - The `state` query takes an optional `line`. The probe then reads that line's station
   bins and no others. `al-control lines status <line>` sends it. Reading a bin costs one
