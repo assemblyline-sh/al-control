@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The probe reads a bin level from a sample instead of statting every folder in it. A bin
+  level holds workpieces or sub-bins and never both, as the method already says. A
+  workpiece carries `pointer.json`; a sub-bin carries `bin.json` (lib-factory 0.55 writes
+  it). `scanBinWorkpieces` reads the first 3 folders, and the first marker it finds
+  answers for the level. On a factory holding 609,201 workpiece folders, the full walk
+  behind `lines status` fell from 46.4 s to 1.9 s, with byte-identical output. See
+  `docs/decisions/0009-a-bin-level-is-homogeneous.md`.
+- A level where no sampled folder carries either marker is read in full, as before, and
+  warns on stderr naming the bin. A sub-bin made before `bin.json` existed takes that
+  path, so it stays correct until the backfill reaches it.
+- The `failed` bin is still read in full, because finding an orphan means looking inside
+  every folder. A marked sub-bin in a `failed` bin is no longer reported as an orphan.
+  `readState` warns when a `failed` bin passes 5,000 folders.
+
 ## [0.10.0] - 2026-12-09
 
 ### Changed

@@ -10,7 +10,7 @@ import { buildLineState, resolvePosition, summarizeLine, workpieceRelDir } from 
  * A factory repo with line VM: VM1 → VM2 (terminal), as its session's generated
  * `.factory/factory.json` defines it.
  *   VM1/output/wp-1         flat workpiece
- *   VM2/output/inv/wp-2     workpiece under a sub-bin
+ *   VM2/output/inv/wp-2     workpiece under a sub-bin (inv carries bin.json)
  *   VM2/failed/             exists but empty
  */
 const GENERATED = {
@@ -38,6 +38,7 @@ function makeFactory() {
   };
   wp('VM1/output/wp-1', '{"ts":"2026-01-01T00:00:00Z","station":"VM1","event":"station_complete"}\n\nnot json\n');
   wp('VM2/output/inv/wp-2');
+  writeFileSync(path.join(root, '.factory', 'stations', 'VM2', 'output', 'inv', 'bin.json'), '{"sub_bin":"inv"}');
   mkdirSync(path.join(root, '.factory', 'stations', 'VM2', 'failed'), { recursive: true });
   return root;
 }
@@ -414,6 +415,102 @@ describe('state: scanning one line', () => {
     const one = runQuery({ type: 'state', path: root, line: 'CA' });
     expect(one.bins.CA1).toEqual(full.bins.CA1);
     expect(buildLineState(one).CA).toEqual(buildLineState(full).CA);
+  });
+});
+
+describe('a bin level holds workpieces or sub-bins, never both', () => {
+  /** A one-station factory whose VM1/output is built by `fill`. */
+  function makeBin(fill) {
+    const root = mkdtempSync(path.join(tmpdir(), 'al-control-level-'));
+    mkdirSync(path.join(root, '.factory'), { recursive: true });
+    writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify({
+      location: 'w',
+      lines: [{ id: 'l1', code: 'VM' }],
+      stations: [{ id: 'id1', short_code: 'VM1', line: 'VM' }],
+    }));
+    const out = path.join(root, '.factory', 'stations', 'VM1', 'output');
+    mkdirSync(out, { recursive: true });
+    fill({
+      workpiece: (rel) => {
+        mkdirSync(path.join(out, rel), { recursive: true });
+        writeFileSync(path.join(out, rel, 'pointer.json'), '{}');
+      },
+      subBin: (name, marked = true) => {
+        mkdirSync(path.join(out, name), { recursive: true });
+        if (marked) writeFileSync(path.join(out, name, 'bin.json'), `{"sub_bin":"${name}"}`);
+      },
+      stray: (name) => {
+        mkdirSync(path.join(out, name), { recursive: true });
+        writeFileSync(path.join(out, name, 'notes.txt'), 'x');
+      },
+    });
+    return root;
+  }
+
+  const output = (root) => runQuery({ type: 'state', path: root }).bins.VM1.output;
+
+  test('a level of workpieces is read from a sample', () => {
+    const root = makeBin(({ workpiece }) => { for (const id of ['a', 'b', 'c', 'd']) workpiece(id); });
+    expect(output(root)).toEqual({ a: 'a', b: 'b', c: 'c', d: 'd' });
+  });
+
+  test('a marked sub-bin level is walked into', () => {
+    const root = makeBin(({ subBin, workpiece }) => {
+      subBin('invoices');
+      subBin('receipts');
+      workpiece('invoices/wp-1');
+      workpiece('receipts/wp-2');
+    });
+    expect(output(root)).toEqual({ 'wp-1': 'invoices/wp-1', 'wp-2': 'receipts/wp-2' });
+  });
+
+  test('an empty marked sub-bin is placed, where nothing else could', () => {
+    const root = makeBin(({ subBin }) => { subBin('parked'); subBin('split'); });
+    expect(output(root)).toEqual({});
+  });
+
+  test('an unmarked sub-bin still gives the right answer, through the fallback', () => {
+    const root = makeBin(({ subBin, workpiece }) => {
+      subBin('invoices', false);
+      workpiece('invoices/wp-1');
+    });
+    expect(output(root)).toEqual({ 'wp-1': 'invoices/wp-1' });
+  });
+
+  test('strays before the workpieces do not speak for the level', () => {
+    const root = makeBin(({ stray, workpiece }) => {
+      stray('aaa-left-behind');
+      workpiece('zzz-wp');
+    });
+    expect(output(root)['zzz-wp']).toBe('zzz-wp');
+  });
+
+  test('the failed bin is still read in full, so orphans are found', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'al-control-failed-'));
+    mkdirSync(path.join(root, '.factory'), { recursive: true });
+    writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify({
+      location: 'w',
+      lines: [{ id: 'l1', code: 'VM' }],
+      stations: [{ id: 'id1', short_code: 'VM1', line: 'VM' }],
+    }));
+    const failed = path.join(root, '.factory', 'stations', 'VM1', 'failed');
+    mkdirSync(path.join(failed, 'wp-1'), { recursive: true });
+    writeFileSync(path.join(failed, 'wp-1', 'pointer.json'), '{}');
+    mkdirSync(path.join(failed, 'left-behind'), { recursive: true });
+    writeFileSync(path.join(failed, 'left-behind', 'notes.txt'), 'x');
+    mkdirSync(path.join(failed, 'quarantine'), { recursive: true });
+    writeFileSync(path.join(failed, 'quarantine', 'bin.json'), '{"sub_bin":"quarantine"}');
+
+    const out = runQuery({ type: 'state', path: root });
+    expect(out.bins.VM1.failed).toEqual({ 'wp-1': 'wp-1' });
+    // A marked sub-bin in failed/ is a sub-bin, not an orphan.
+    expect(out.orphans.VM1).toEqual({ 'left-behind': 'left-behind' });
+  });
+
+  test('clearing refuses a folder that is not a workpiece, whatever the scan said', () => {
+    const root = makeBin(({ subBin }) => { subBin('parked'); });
+    expect(() => runQuery({ type: 'remove', path: root, dirs: ['VM1/output/parked'], keep: [] }))
+      .toThrow(expect.objectContaining({ code: 'REFUSED' }));
   });
 });
 

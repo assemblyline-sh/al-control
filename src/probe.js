@@ -26,6 +26,7 @@ import { execSync } from 'node:child_process';
 export const ALL_BINS = ['input', 'doing', 'output', 'failed', 'done'];
 export const LIVE_BINS = ['input', 'doing', 'output', 'failed'];
 const MAX_BIN_DEPTH = 4; // depth limit for sub-bin walks (output/invoices/hi-1/ = depth 2)
+const BIG_FAILED_BIN = 5_000; // a failed bin past this is read in full often enough to hurt
 const ERROR_MESSAGE_CAP = 2000;
 const READ_FILE_CAP = 20 * 1024 * 1024;
 
@@ -110,13 +111,51 @@ function readDefs(root) {
 }
 
 /**
+ * How many folders are looked at before a level is called unknown. Three, so
+ * one or two folders left behind by accident cannot speak for the level.
+ */
+const LEVEL_SAMPLE = 3;
+
+/**
+ * What a bin level holds, from a sample of its folders.
+ *
+ * A level holds workpieces or sub-bins, never both
+ * (https://assemblyline.sh/docs/method/bins). A workpiece carries
+ * `pointer.json`; a sub-bin carries `bin.json`. So one folder answers for all
+ * of them, and a bin of 180,000 costs one readdir and three stats instead of
+ * 180,000 stats.
+ *
+ * `unknown` means no sampled folder carried either marker. The caller then
+ * looks at every folder, which is always correct and merely slow.
+ *
+ * @param {string} dir
+ * @param {string[]} names - the level's folder names
+ * @returns {'workpieces'|'sub-bins'|'unknown'}
+ */
+function classifyLevel(dir, names) {
+  for (const name of names.slice(0, LEVEL_SAMPLE)) {
+    const child = path.join(dir, name);
+    if (fs.existsSync(path.join(child, 'pointer.json'))) return 'workpieces';
+    if (fs.existsSync(path.join(child, 'bin.json'))) return 'sub-bins';
+  }
+  return 'unknown';
+}
+
+/**
  * Walk a bin directory and find every workpiece — any directory containing a
  * `pointer.json` marker — descending through organisational sub-bins
  * (`output/invoices/`) up to MAX_BIN_DEPTH.
  *
- * With `orphans`, a directory with no `pointer.json` that holds files itself
- * (sub-bins hold only folders) is recorded there instead of walked into: a
- * failed folder that isn't a workpiece, so every other reader skips it.
+ * A level is classified from a sample (see classifyLevel), so a full bin costs
+ * a readdir and a few stats. A level that no sample can place falls back to
+ * the per-folder test and warns, naming the bin.
+ *
+ * With `orphans`, the level is always read in full: a directory with no
+ * `pointer.json` and no `bin.json` that holds files itself is recorded there
+ * instead of walked into. That is a failed folder which is not a workpiece,
+ * so every other reader skips it. A sample cannot find one, so the `failed`
+ * bin keeps the exhaustive walk. Those bins stay small; `readState` warns if
+ * one does not.
  *
  * @param {string} bin_dir
  * @param {Object<string, string>} [orphans] - filled with dir name → path relative to bin_dir
@@ -132,13 +171,33 @@ function scanBinWorkpieces(bin_dir, orphans) {
     } catch {
       return;
     }
+    const names = [];
     for (const entry of entries) {
-      if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-      const child_dir = path.join(dir, entry.name);
-      const child_rel = relpath ? `${relpath}/${entry.name}` : entry.name;
-      if (fs.existsSync(path.join(child_dir, 'pointer.json'))) found[entry.name] = child_rel;
-      else if (orphans && holdsFiles(child_dir)) orphans[entry.name] = child_rel;
-      else walk(child_dir, depth + 1, child_rel);
+      if (entry.isDirectory() && !entry.name.startsWith('.')) names.push(entry.name);
+    }
+    if (names.length === 0) return;
+    const rel = (name) => (relpath ? `${relpath}/${name}` : name);
+
+    // The failed bin needs every folder read, so it never takes a sample.
+    const kind = orphans ? 'unknown' : classifyLevel(dir, names);
+
+    if (kind === 'workpieces') {
+      for (const name of names) found[name] = rel(name);
+      return;
+    }
+    if (kind === 'sub-bins') {
+      for (const name of names) walk(path.join(dir, name), depth + 1, rel(name));
+      return;
+    }
+
+    if (!orphans) {
+      console.error(`Warning: ${dir} holds neither a workpiece nor a sub-bin in its first ${LEVEL_SAMPLE} folders; reading all ${names.length}. A bin level holds workpieces or sub-bins, never both.`);
+    }
+    for (const name of names) {
+      const child_dir = path.join(dir, name);
+      if (fs.existsSync(path.join(child_dir, 'pointer.json'))) found[name] = rel(name);
+      else if (orphans && !fs.existsSync(path.join(child_dir, 'bin.json')) && holdsFiles(child_dir)) orphans[name] = rel(name);
+      else walk(child_dir, depth + 1, rel(name));
     }
   };
   walk(bin_dir, 0, '');
@@ -188,6 +247,9 @@ function readState(root, line) {
       const found_orphans = {};
       bins[code][bin] = scanBinWorkpieces(dir, bin === 'failed' ? found_orphans : undefined);
       if (Object.keys(found_orphans).length > 0) orphans[code] = found_orphans;
+      if (bin === 'failed' && Object.keys(bins[code][bin]).length + Object.keys(found_orphans).length > BIG_FAILED_BIN) {
+        console.error(`Warning: ${code}/failed holds more than ${BIG_FAILED_BIN} folders. It is read in full on every call, to find orphans. Clear it, or the read gets slower as it grows.`);
+      }
     }
   }
   return { ...defs, stations_root, bins, orphans, scanned_line: line ?? null };
