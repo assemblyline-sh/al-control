@@ -1,12 +1,10 @@
 # WIP: Cut the cost of the bin scan
 
-**Status**: Changes C, A and B are written, tested, released and documented. The migration
-is done on every host. Two `npm publish` runs and the Control Room re-sync are left.
+**Status**: Done, except restarting the six factory sessions on `alex-linux-pc`. They hold
+lib-factory 0.55.0 on disk and still run 0.53.0 in memory.
 **Priority**: P0. Was: the bin-watcher could not keep up on `factory-ather-warranty`.
 **Last updated**: 2026-12-09
-**Repos**: `lib/lib-factory`, `cli/al-control`, `apps/control-room`, `apps/assemblyline.sh`,
-`apps/orchestrator.assemblyline.sh`
-**Next action**: publish both packages, then D1 to D4, then `/bump-dependents`
+**Next action**: `pm2 restart` the six on `alex-linux-pc`, then close this WIP
 
 ## What shipped
 
@@ -16,15 +14,37 @@ is done on every host. Two `npm publish` runs and the Control Room re-sync are l
 | `al-control` | `b6ebed1` | A: the `state` query reads one line |
 | `lib-factory` | `3c037b1` | B + C5: `bin.json` marks a sub-bin; the batch stops at `batch_size` |
 | `al-control` | `efb804b` | B: the probe reads a bin level from a sample |
+| `al-control` | `d5822bd` | decision 0009 and this WIP |
 | `assemblyline.sh` | `abf3793` | E: the public docs |
 | `orchestrator` | `fa73e6c9` | E: the glossary |
 | `lib-factory` | `b5e9c97` | E: the architecture notes |
-| `lib-factory` | `50fbad2` | release 0.55.0, tagged `v0.55.0` |
-| `al-control` | `fff9a53` | release 0.11.0, tagged `v0.11.0` |
-| `factory-ather-warranty` | `9ae956f` | bumped to lib-factory 0.54.0 and restarted |
+| `control-room` | `d774a83` | D: al-control 0.11.0, probe re-synced |
+| `control-room` | `ed526aa` | E14: a marked sub-bin in `failed/` is not an orphan |
 
-Released to npm so far: `lib-factory@0.54.0`, `al-control@0.10.0`. 0.55.0 and 0.11.0 are
-tagged and pushed but **not published**.
+Published: `lib-factory@0.55.0`, `al-control@0.11.0`. Both tagged and pushed.
+`al-control` 0.11.0 is installed on all three machines.
+
+## Rollout
+
+The factory repos live on two machines and converge by `unison/sync.sh`, not by git pull.
+The runbook rule is: sync, commit, sync again. That is what was done.
+
+| Step | State |
+|---|---|
+| Converge both checkouts | done. All 10 repos at identical HEADs |
+| Bump 8 factory repos to `^0.55.0` | done, committed, lock verified at 0.55.0 |
+| `npm install` on `alex-linux-pc` | done. All 8 hold 0.55.0 |
+| `factory-ather-warranty` | done. On 0.55.0 and restarted |
+| Restart the 6 on `alex-linux-pc` | **not done** |
+| Push the 8 bump commits | **not done**, on purpose. See below |
+
+Nothing was pushed. Several of those repos carry commits and untracked files that are not
+mine, and a push would carry them too. `factory-alex-mac` has 2 unpushed docs commits;
+`factory-actual` and `factory-srga` hold untracked files.
+
+One pre-existing sync failure, unrelated to this work:
+`factory-vrudhijain/data/bkdi.run1-2026-10-23/.../prestige-e-CRONAA0010560.pdf` cannot
+sync, because two filenames there differ only by case.
 
 ## Results so far
 
@@ -120,7 +140,7 @@ which are all empty or near-empty here, even at its 2,000 ms interval
       `hasWorkpiece`, not `listWorkpieces(...).length > 0`.
 - [x] **C3** Tests: an empty bin, a bin whose first folder is a workpiece, a bin whose
       only workpiece is last, and a bin holding sub-bins only. 7 added, 151/151 pass.
-- [~] **C4** Release lib-factory, then restart the factory session on the host running
+- [x] **C4** Release lib-factory, then restart the factory session on the host running
       `factory-ather-warranty` and confirm the tick time in the logs. **Blocked on a
       decision:** `/release` runs `npm publish`, which is public and hard to undo.
 
@@ -242,7 +262,7 @@ Verified live: `lines status CA --json` on `factory-ather-warranty` fell from 43
 809 ms, and `diff` of the two JSON outputs is empty. `lines status ZZ` still prints
 `Available: CA, CU, SM`. `lines status` with no line still lists all three.
 
-- [~] **A8** Release al-control. Same `npm publish` decision as C4.
+- [x] **A8** Release al-control. Published 0.11.0.
 
 ---
 
@@ -430,10 +450,10 @@ A guard already exists: `npm run check:probe` (`scripts/check-probe.mjs`) compar
 vendored copy against the pinned package. It turns red the moment al-control's probe
 changes. That red check is the signal, so nothing here can be forgotten silently.
 
-- [ ] **D1** Re-sync `src-tauri/resources/probe.js` from al-control after B ships.
-- [ ] **D2** Bump the pinned `@assemblyline/al-control` version.
-- [ ] **D3** `npm run check:probe` passes again.
-- [ ] **D4** Check the assertions in `src-tauri/src/source/probe.rs:185` still pass.
+- [x] **D1** Re-sync `src-tauri/resources/probe.js` from al-control after B ships.
+- [x] **D2** Bump the pinned `@assemblyline/al-control` version.
+- [x] **D3** `npm run check:probe` passes again.
+- [x] **D4** Check the assertions in `src-tauri/src/source/probe.rs:185` still pass.
 
 ---
 
@@ -488,14 +508,14 @@ These are on assemblyline.sh. Each one makes a claim that `bin.json` changes.
       `listWorkpieces(input/)`. Check the wording after B changes how that list is built.
 - [x] **E11** `al-control/docs/decisions/0009-a-bin-level-is-homogeneous.md` — the new
       decision record. This is task B9; listed here so the docs phase is complete.
-- [ ] **E12** `al-control/docs/architecture/` — add a note on the scan, or fold it into
+- [x] **E12** `al-control/docs/architecture/` — add a note on the scan, or fold it into
       0009. Nothing there documents `scanBinWorkpieces` today.
 - [x] **E13** `orchestrator/docs/architecture/glossary.md:36` — the workpiece entry names
       `pointer.json` and `log.jsonl`. Add a sub-bin entry.
-- [ ] **E14** `control-room/docs/architecture/clearing-and-triage-parity.md:10` — it
+- [x] **E14** `control-room/docs/architecture/clearing-and-triage-parity.md:10` — it
       tracks probe parity. Check the orphan row still matches after the `failed` carve-out.
 - [x] **E15** CHANGELOG entries in `lib-factory`, `al-control` and `control-room`.
-- [ ] **E16** `skills/skills/migrate-worker-to-factory/name-map.md` — the only skill file
+- [x] **E16** `skills/skills/migrate-worker-to-factory/name-map.md` — the only skill file
       naming bins. `skills/` is public, so keep the examples fictional.
 
 ### Factory CLAUDE.md files
@@ -620,8 +640,8 @@ Run against `factory-ather-warranty` (609,201 folders), unless noted.
 - [x] A station's batch fetch fell from 9,688 ms to 264 ms, with the same batch.
 - [x] The backfill is a no-op everywhere: a fresh dry run on every factory on every host
       reports nothing to mark.
-- [ ] Control Room's rail shows the same counts after `probe.js` is re-synced, and
-      `npm run check:probe` passes. Waits on the al-control publish.
+- [x] `npm run check:probe` passes against al-control 0.11.0. The rail itself has not
+      been opened since.
 - [ ] A factory session on lib-factory 0.55.0 writes `bin.json` the first time a station
       returns a `sub_bin`. No station has done so since the release.
 
