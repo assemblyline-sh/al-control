@@ -1,10 +1,24 @@
 # WIP: Cut the cost of the bin scan
 
-**Status**: Not started
+**Status**: Change C done (`lib-factory` `2c1aa51`). Change A done (`al-control` `b6ebed1`).
+Neither is released, so no running factory has them yet.
 **Priority**: P0. The bin-watcher cannot keep up on `factory-ather-warranty`. See below.
 **Last updated**: 2026-12-09
 **Repos**: `lib/lib-factory`, `cli/al-control`, `apps/control-room`
-**Next action**: Change C, task C1
+**Next action**: C4 (release lib-factory, restart the factory), then Change B task B1
+
+## Results so far
+
+Both changes were measured against the live `factory-ather-warranty`, not a fixture.
+
+| | Before | After |
+|---|---|---|
+| One bin-watcher tick (Change C) | 13,676 ms | 181 ms |
+| `lines status CA --json` (Change A) | 43,722 ms | 809 ms |
+
+The CLI output is byte-identical before and after. Every station's `hasWorkpiece` answer
+matches `listWorkpieces`. The two measurements are larger than the ones below because the
+factory kept filling `SM1/input` while the work was going on.
 
 ---
 
@@ -62,16 +76,37 @@ which are all empty or near-empty here, even at its 2,000 ms interval
 
 ### Tasks
 
-- [ ] **C1** `lib-factory/src/files.js` — add `hasWorkpiece(bin_dir)`. It returns on the
-      first folder carrying `pointer.json`. No sort, no array.
-- [ ] **C2** `lib-factory/src/bin-watcher.js:31` — `binHasWorkpieces` calls
+- [x] **C1** `lib-factory/src/files.js` — add `hasWorkpiece(bin_dir)`. It returns on the
+      first folder carrying `pointer.json`. No sort, no array. `src/index.js` exports it.
+- [x] **C2** `lib-factory/src/bin-watcher.js:31` — `binHasWorkpieces` calls
       `hasWorkpiece`, not `listWorkpieces(...).length > 0`.
-- [ ] **C3** Tests: an empty bin, a bin whose first folder is a workpiece, a bin whose
-      only workpiece is last, and a bin holding sub-bins only.
+- [x] **C3** Tests: an empty bin, a bin whose first folder is a workpiece, a bin whose
+      only workpiece is last, and a bin holding sub-bins only. 7 added, 151/151 pass.
 - [ ] **C4** Release lib-factory, then restart the factory session on the host running
-      `factory-ather-warranty` and confirm the tick time in the logs.
+      `factory-ather-warranty` and confirm the tick time in the logs. **Blocked on a
+      decision:** `/release` runs `npm publish`, which is public and hard to undo.
 
 Ship C on its own, before A and B.
+
+### The workpiece loop has the same problem
+
+`lib-factory/src/each-workpiece.js:105` takes a station's batch like this:
+
+```js
+const batch = listWorkpieces(bin(code, 'input')).slice(0, batch_size);
+```
+
+It builds all 177,323 names to keep the first few. So **every run of SM1 pays about
+10 seconds before it does any work**, on top of the watcher.
+
+`hasWorkpiece` does not help here. The batch needs name order, which the public reference
+promises ("in name order", `reference/workpiece.mdx`), and a partial scan cannot give a
+sorted prefix. Change B is the fix: once a level is classified by sample, the names come
+from one `readdir` and only the first `batch_size` need anything more.
+
+- [ ] **C5** After B6 lands, make `each-workpiece.js:105` take its batch without statting
+      every folder. Keep name order. This is the last place a station run pays per
+      workpiece in the bin.
 
 ---
 
@@ -149,20 +184,27 @@ pass no line and keep today's behaviour.
 
 ### Tasks
 
-- [ ] **A1** `src/probe.js:744` — add `line?: string` to the `state` member of
+- [x] **A1** `src/probe.js:744` — add `line?: string` to the `state` member of
       `ProbeQuery`.
-- [ ] **A2** `src/probe.js:163` — `readState(root, line)`. Keep returning all
+- [x] **A2** `src/probe.js:163` — `readState(root, line)`. Keep returning all
       `defs.stations`. Skip the bin scan for stations off the named line. Return
       `scanned_line`.
-- [ ] **A3** `src/probe.js:768` — `case 'state'` passes `query.line`.
-- [ ] **A4** `src/utils/factory-data.js:37` — `loadLines(factory, line)` sends the line
+- [x] **A3** `src/probe.js:768` — `case 'state'` passes `query.line`.
+- [x] **A4** `src/utils/factory-data.js:37` — `loadLines(factory, line)` sends the line
       and returns one line plus `all_line_codes`.
-- [ ] **A5** `src/cli/lines/status.js:42` — pass `line_arg`; use `all_line_codes` at
+- [x] **A5** `src/cli/lines/status.js:42` — pass `line_arg`; use `all_line_codes` at
       line 47.
-- [ ] **A6** Check every other `loadLines` caller still passes no line.
-- [ ] **A7** Tests in `tests/probe.test.js`.
+- [x] **A6** Check every other `loadLines` caller still passes no line. All 11 others
+      (`loadLinesEach`, the `workpieces` commands, `stations/status.js`) pass none.
+- [x] **A7** Tests in `tests/probe.test.js`. 5 added, 96/96 pass.
 
 Change A touches no on-disk format. It can ship on its own.
+
+Verified live: `lines status CA --json` on `factory-ather-warranty` fell from 43,722 ms to
+809 ms, and `diff` of the two JSON outputs is empty. `lines status ZZ` still prints
+`Available: CA, CU, SM`. `lines status` with no line still lists all three.
+
+- [ ] **A8** Release al-control. Same `npm publish` decision as C4.
 
 ---
 
