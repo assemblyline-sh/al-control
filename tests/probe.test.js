@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, utimes
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { runQuery } from '../src/probe.js';
+import { runQuery, groupLines } from '../src/probe.js';
 import { buildLineState, resolvePosition, summarizeLine, workpieceRelDir } from '../src/utils/line-state.js';
 
 /**
@@ -357,6 +357,63 @@ describe('lines query (the probe computes the line model)', () => {
       encoding: 'utf8',
     }));
     expect(out).toEqual({ ok: true, data: runQuery({ type: 'lines', path: root }) });
+  });
+});
+
+describe('state: scanning one line', () => {
+  /** Two lines, so a filter has something to leave out: CA (CA1) and SM (SM1). */
+  function makeTwoLineFactory() {
+    const root = mkdtempSync(path.join(tmpdir(), 'al-control-two-line-'));
+    mkdirSync(path.join(root, '.factory'), { recursive: true });
+    writeFileSync(path.join(root, '.factory', 'factory.json'), JSON.stringify({
+      location: 'w',
+      lines: [{ id: 'l1', code: 'CA' }, { id: 'l2', code: 'SM' }],
+      stations: [
+        { id: 'c1', short_code: 'CA1', line: 'CA' },
+        { id: 's1', short_code: 'SM1', line: 'SM' },
+      ],
+    }));
+    const wp = (rel) => {
+      const dir = path.join(root, '.factory', 'stations', rel);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, 'pointer.json'), '{}');
+    };
+    wp('CA1/input/ca-1');
+    wp('SM1/input/sm-1');
+    return root;
+  }
+
+  test('reads the named line and leaves the other line out of bins', () => {
+    const out = runQuery({ type: 'state', path: makeTwoLineFactory(), line: 'CA' });
+    expect(Object.keys(out.bins)).toEqual(['CA1']);
+    expect(out.bins.CA1.input).toEqual({ 'ca-1': 'ca-1' });
+    expect(out.scanned_line).toBe('CA');
+  });
+
+  test('still returns every station def, so the client can name the lines that exist', () => {
+    const out = runQuery({ type: 'state', path: makeTwoLineFactory(), line: 'CA' });
+    expect(out.stations.map((s) => s.data.short_code).sort()).toEqual(['CA1', 'SM1']);
+    expect(Object.keys(groupLines(out.stations)).sort()).toEqual(['CA', 'SM']);
+  });
+
+  test('an unknown line reads no bins but still reports the stations', () => {
+    const out = runQuery({ type: 'state', path: makeTwoLineFactory(), line: 'ZZ' });
+    expect(out.bins).toEqual({});
+    expect(Object.keys(groupLines(out.stations)).sort()).toEqual(['CA', 'SM']);
+  });
+
+  test('without a line it reads every station, as before', () => {
+    const out = runQuery({ type: 'state', path: makeTwoLineFactory() });
+    expect(Object.keys(out.bins).sort()).toEqual(['CA1', 'SM1']);
+    expect(out.scanned_line).toBeNull();
+  });
+
+  test('the filtered result matches the full one for that line', () => {
+    const root = makeTwoLineFactory();
+    const full = runQuery({ type: 'state', path: root });
+    const one = runQuery({ type: 'state', path: root, line: 'CA' });
+    expect(one.bins.CA1).toEqual(full.bins.CA1);
+    expect(buildLineState(one).CA).toEqual(buildLineState(full).CA);
   });
 });
 

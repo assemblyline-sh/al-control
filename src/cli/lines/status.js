@@ -39,12 +39,13 @@ export async function statusLineHandler(argv, factory) {
       return;
     }
 
-    const { lines } = loadLines(factory);
-    if (Object.keys(lines).length === 0) return noLines();
+    // The probe reads this line's bins only; `all_line_codes` still names them all.
+    const { lines, all_line_codes } = loadLines(factory, line_arg);
+    if (all_line_codes.length === 0) return noLines();
 
     const ls = lines[line_arg];
     if (!ls) {
-      const msg = `Line "${line_arg}" not found. Available: ${Object.keys(lines).sort().join(', ')}`;
+      const msg = `Line "${line_arg}" not found. Available: ${all_line_codes.join(', ')}`;
       // In watch mode the line may appear later, so surface and retry.
       if (watch) {
         console.log(msg);

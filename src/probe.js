@@ -158,15 +158,28 @@ function holdsFiles(dir) {
  * directory doesn't exist is `null` (rendered as — by the client).
  * `orphans[station]` lists failed folders without `pointer.json` (only
  * stations that have any).
+ *
+ * With `line`, only that line's stations get their bins read. Scanning a bin
+ * costs one stat per workpiece folder, and a factory can hold hundreds of
+ * thousands, so a drill-down into one line must not pay for the others.
+ *
+ * Every station def still comes back either way. The defs are one JSON file,
+ * and the client needs them all to name the lines that exist when the caller
+ * asks for one that doesn't. A station off the line gets no entry in `bins`
+ * at all, rather than a map of nulls, which would read as "every bin is
+ * missing" instead of "we didn't look".
+ *
  * @param {string} root
+ * @param {string} [line] - read only this line's station bins
  */
-function readState(root) {
+function readState(root, line) {
   const defs = readDefs(root);
   const stations_root = stationsRoot(root);
   const bins = {};
   const orphans = {};
   for (const s of defs.stations) {
     if (!s.line) continue;
+    if (line && s.line !== line) continue;
     const code = s.data.short_code || s.data.id;
     bins[code] = {};
     for (const bin of ALL_BINS) {
@@ -177,7 +190,7 @@ function readState(root) {
       if (Object.keys(found_orphans).length > 0) orphans[code] = found_orphans;
     }
   }
-  return { ...defs, stations_root, bins, orphans };
+  return { ...defs, stations_root, bins, orphans, scanned_line: line ?? null };
 }
 
 /**
@@ -741,7 +754,7 @@ function readLines(root) {
 
 /**
  * @typedef {{type: 'defs', path: string}
- *   | {type: 'state', path: string}
+ *   | {type: 'state', path: string, line?: string}
  *   | {type: 'lines', path: string}
  *   | {type: 'logs', path: string, dirs: string[]}
  *   | {type: 'errors', path: string, dirs: string[]}
@@ -767,7 +780,7 @@ export function runQuery(query) {
     }
     case 'state': {
       const root = requireFactoryRoot(query.path);
-      return { root, ...readState(root) };
+      return { root, ...readState(root, query.line) };
     }
     case 'lines': {
       const root = requireFactoryRoot(query.path);

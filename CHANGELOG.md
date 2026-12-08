@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The `state` query takes an optional `line`. The probe then reads that line's station
+  bins and no others. `al-control lines status <line>` sends it. Reading a bin costs one
+  stat per workpiece folder, and a drill-down into one line used to pay for every line in
+  the factory. On a factory holding 609,201 workpiece folders the command fell from 43.7 s
+  to 0.8 s, with byte-identical output.
+- `loadLines(factory, line)` holds only the line the probe read, and adds `all_line_codes`.
+  The other lines are left out on purpose: their bins were never read, so returning them
+  would read as "nothing there". `all_line_codes` always names every line, so
+  `lines status <unknown>` still lists the lines that exist.
+
 ## [0.9.0] - 2026-12-05
 
 Simplify stage 9, expand: reads the runtime folder of lib-factory 0.52 and later.
