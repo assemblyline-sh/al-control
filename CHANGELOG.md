@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-09
+
 ### Fixed
 - `--watch` no longer blanks the screen while it reads. It erased the display first and
   then went to read the factory, so the screen stayed empty for as long as the read took.
