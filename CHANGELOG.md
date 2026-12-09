@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
 ### Added
 - The probe's `lines` query takes `counts: false`. It then reads only the definitions and
   returns each line's stations in order and its terminal, without counting any bin. A
