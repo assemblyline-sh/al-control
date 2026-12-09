@@ -344,6 +344,15 @@ describe('lines query (the probe computes the line model)', () => {
     expect(JSON.stringify(out)).not.toContain('wp-1');
   });
 
+  test('counts: false gives each line its shape from the definitions, no bin counts', () => {
+    const root = makeFactory();
+    const full = runQuery({ type: 'lines', path: root });
+    const shape = runQuery({ type: 'lines', path: root, counts: false });
+    const { counts, orphans, summary, ...rest } = full.lines.VM;
+    expect(shape.lines.VM).toEqual(rest);
+    expect(shape.factory).toEqual(full.factory);
+  });
+
   test('its summary matches the CLI summary over the full state', () => {
     const root = makeFactory();
     const lines = buildLineState(runQuery({ type: 'state', path: root }));

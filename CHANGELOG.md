@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The probe's `lines` query takes `counts: false`. It then reads only the definitions and
+  returns each line's stations in order and its terminal, without counting any bin. A
+  client that reads the bins with `state` in the same call, as control-room does, needed
+  the line shape and nothing else, yet paid for a second walk of every bin in the factory.
+  On a test factory with 258,856 workpieces in one bin, that walk was 377 ms; the shape
+  alone takes under 1 ms.
+
 ## [0.11.1] - 2026-12-09
 
 ### Fixed

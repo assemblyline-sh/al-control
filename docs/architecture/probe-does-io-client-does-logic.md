@@ -28,6 +28,7 @@ Each `probe()` call is one `ssh` exec on a remote host (~0.2s with [connection s
 - `workpieces watch` costs two calls per tick: `state`, then `logs` for the tracked set.
 - `counts` covers several factories in one call and returns only numbers — for pollers (control-room's rail refreshes it every ~2s), not used by the CLI.
 - `lines` returns each line's order, terminal, counts and summary, no ids: `lines status` uses it (4 KB where `state` is 403 KB on a factory with ~9,000 workpieces).
+  With `counts: false` it reads only the definitions and returns each line's order and terminal: for a client that reads the bins with `state` already, such as control-room joining the two.
 - `workpieces errors` reads every failed workpiece's `error.json` in one `errors` call per factory — summaries only (no stack, message capped), since a single error can carry a whole HTML page.
 
 ## Adding a query
